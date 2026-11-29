@@ -7,6 +7,13 @@ Cost at a date = Net Purchase Amount (+ additions) - depreciation booked up to t
                Closing Cost = Opening Cost + Additions - Disposals - Period Depreciation
 Depreciation:  Opening Accumulated + Period Depreciation - Eliminated on Disposal = Closing Accumulated
 Net Book Value = Closing Cost
+Displayed cost columns: opening ("التكلفة في <from date>") = Net Purchase Amount,
+closing ("التكلفة في <to date>") = opening + additions - disposals.
+
+View "Summary": the PPE note layout, one column per asset category, on gross cost
+Cost: Opening + Additions - Disposals = Closing
+Accumulated Depreciation: Opening + Annual Depreciation - Eliminated on Disposal = Closing
+Carrying Amount = Closing Cost - Closing Accumulated Depreciation
 """
 
 import frappe
@@ -18,6 +25,8 @@ from frappe.utils import add_days, cint, flt, getdate
 DISPOSED_STATUSES = ("Sold", "Scrapped", "Capitalized")
 
 CURRENCY = "Company:company:default_currency"
+
+SUMMARY_VIEW = "Summary"
 
 AMOUNT_FIELDS = (
 	"opening_cost",
@@ -38,6 +47,10 @@ def execute(filters=None):
 	validate_filters(filters)
 
 	data = get_data(filters)
+
+	if filters.view == SUMMARY_VIEW:
+		return get_summary(data, filters)
+
 	if data:
 		data.append(get_total_row(data))
 
@@ -77,10 +90,19 @@ def get_data(filters):
 		row = get_asset_row(asset, fb, account_map, supplier_map)
 
 		set_cost(row, asset, repair_map.get(asset.name, []), adjustment_map.get(asset.name, []), filters)
+		# Gross cost movements, before depreciation is netted off: used by the category summary
+		row["gross_opening_cost"] = row["opening_cost"]
+		row["gross_additions"] = row["additions"]
+		row["gross_disposals"] = row["disposals"]
 		set_depreciation(row, asset, fb, schedule_map.get(asset.name, []), filters)
 		deduct_prior_depreciation(row, asset, filters)
 
+		# Net book value stays net of all booked depreciation (the roll-forward above)
 		row["net_book_value"] = row["closing_cost"]
+		# Cost columns: opening shows the asset's Net Purchase Amount as-is,
+		# closing = opening + additions - disposals
+		row["opening_cost"] = flt(asset.net_purchase_amount)
+		row["closing_cost"] = row["opening_cost"] + row["additions"] - row["disposals"]
 		for field in AMOUNT_FIELDS:
 			row[field] = flt(row[field], precision)
 
@@ -405,6 +427,81 @@ def get_total_row(data):
 	for field in AMOUNT_FIELDS:
 		total[field] = sum(flt(row.get(field)) for row in data)
 	return total
+
+
+def get_summary(data, filters):
+	"""PPE note: one column per asset category plus a total, one row per roll-forward line."""
+	start, end = filters.from_date, filters.to_date
+	before_start = add_days(start, -1)
+
+	def fmt(date):
+		return date.strftime("%d/%m/%Y")
+
+	categories = sorted({row["asset_category"] for row in data if row.get("asset_category")})
+	keys = {category: f"category_{i}" for i, category in enumerate(categories)}
+
+	columns = [{"label": _("Particulars"), "fieldname": "particulars", "fieldtype": "Data", "width": 320}]
+	columns += [
+		{
+			"label": category,
+			"fieldname": keys[category],
+			"fieldtype": "Currency",
+			"options": CURRENCY,
+			"width": 170,
+			# Read by the JS formatter to link the cell to the detailed view filtered by this category
+			"asset_category": category,
+		}
+		for category in categories
+	]
+	columns.append(
+		{
+			"label": _("Total"),
+			"fieldname": "total",
+			"fieldtype": "Currency",
+			"options": CURRENCY,
+			"width": 170,
+			"asset_category": "",
+		}
+	)
+
+	def amounts(get_value):
+		totals = {category: 0.0 for category in categories}
+		for row in data:
+			if row.get("asset_category"):
+				totals[row["asset_category"]] += flt(get_value(row))
+		line = {keys[category]: amount for category, amount in totals.items()}
+		line["total"] = sum(totals.values())
+		return line
+
+	def closing_cost(r):
+		return r["gross_opening_cost"] + r["gross_additions"] - r["gross_disposals"]
+
+	def heading(label):
+		return {"particulars": label, "is_heading": 1}
+
+	def line(label, get_value, bold=False):
+		return {"particulars": label, **amounts(get_value), "is_total_row": 1 if bold else 0}
+
+	rows = [
+		heading(_("COST")),
+		line(_("As at {0}").format(fmt(before_start)), lambda r: r["gross_opening_cost"]),
+		line(_("(+) Additions"), lambda r: r["gross_additions"]),
+		line(_("(-) Disposals"), lambda r: r["gross_disposals"]),
+		line(_("As at {0}").format(fmt(end)), closing_cost, bold=True),
+		{},
+		heading(_("ACCUMULATED DEPRECIATION")),
+		line(_("As at {0}").format(fmt(before_start)), lambda r: r["opening_accumulated_depreciation"]),
+		line(_("(+) Annual Depreciation"), lambda r: r["period_depreciation"]),
+		line(_("(-) Accumulated Depreciation on Assets disposed"), lambda r: r["depreciation_on_disposals"]),
+		line(_("As at {0}").format(fmt(end)), lambda r: r["closing_accumulated_depreciation"], bold=True),
+		{},
+		line(
+			_("CARRYING AMOUNT {0}").format(fmt(end)),
+			lambda r: closing_cost(r) - r["closing_accumulated_depreciation"],
+			bold=True,
+		),
+	]
+	return columns, rows
 
 
 def get_columns(filters):

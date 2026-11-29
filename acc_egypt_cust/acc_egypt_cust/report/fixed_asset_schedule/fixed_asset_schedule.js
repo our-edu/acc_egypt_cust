@@ -4,6 +4,13 @@
 frappe.query_reports["Fixed Asset Schedule"] = {
 	filters: [
 		{
+			fieldname: "view",
+			label: __("View"),
+			fieldtype: "Select",
+			options: ["Detailed", "Summary"],
+			default: "Detailed",
+		},
+		{
 			fieldname: "company",
 			label: __("Company"),
 			fieldtype: "Link",
@@ -103,8 +110,36 @@ frappe.query_reports["Fixed Asset Schedule"] = {
 		},
 	],
 
+	onload(report) {
+		// Summary view: clicking a category amount opens the detailed view filtered by that category
+		report.page.wrapper.on("click", ".fas-category-link", function (e) {
+			e.preventDefault();
+			report.set_filter_value({
+				view: "Detailed",
+				asset_category: decodeURIComponent($(this).attr("data-category") || ""),
+			});
+		});
+	},
+
 	formatter(value, row, column, data, default_formatter) {
+		if (data && !data.is_heading && column.asset_category !== undefined && data.particulars) {
+			const category = encodeURIComponent(column.asset_category);
+			const title = column.asset_category
+				? __("Show {0} assets", [frappe.utils.escape_html(column.asset_category)])
+				: __("Show all assets");
+			let html = default_formatter(value, row, column, data);
+			if (data.is_total_row) html = `<b>${html}</b>`;
+			return `<a class="fas-category-link" href="#" data-category="${category}" title="${title}">${html}</a>`;
+		}
+		if (data && data.is_heading) {
+			return column.fieldname === "particulars"
+				? `<b><u>${frappe.utils.escape_html(value || "")}</u></b>`
+				: "";
+		}
 		if (data && data.is_total_row) {
+			if (column.fieldname === "particulars") {
+				return `<b>${frappe.utils.escape_html(value || "")}</b>`;
+			}
 			if (["asset_id", "asset_name"].includes(column.fieldname)) {
 				return `<b>${frappe.utils.escape_html(data[column.fieldname] || "")}</b>`;
 			}
