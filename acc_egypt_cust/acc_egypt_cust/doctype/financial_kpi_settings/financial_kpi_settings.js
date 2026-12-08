@@ -24,6 +24,15 @@ frappe.ui.form.on("Financial KPI Settings", {
 		frm.add_custom_button(__("Load Default Targets"), () => {
 			frm.call("load_default_targets").then(() => frm.dirty());
 		});
+		if (!frm.is_new()) {
+			frm.add_custom_button(__("Preview Lines"), () => {
+				if (frm.is_dirty()) {
+					frappe.msgprint(__("Save the settings first, the preview uses the saved Account Map."));
+					return;
+				}
+				show_lines_preview(frm.doc.company);
+			});
+		}
 	},
 
 	company(frm) {
@@ -32,6 +41,109 @@ frappe.ui.form.on("Financial KPI Settings", {
 		}
 	},
 });
+
+function default_period() {
+	const today = frappe.datetime.get_today();
+	try {
+		const fy = erpnext.utils.get_fiscal_year(today, true);
+		if (fy && fy[1]) return [fy[1], today];
+	} catch (e) {
+		// no fiscal year for today: fall back to the calendar year
+	}
+	return [`${today.slice(0, 4)}-01-01`, today];
+}
+
+function show_lines_preview(company) {
+	const [from_date, to_date] = default_period();
+	const d = new frappe.ui.Dialog({
+		title: __("Line Preview: {0}", [company]),
+		size: "extra-large",
+		fields: [
+			{ fieldname: "from_date", fieldtype: "Date", label: __("From Date"), default: from_date, reqd: 1 },
+			{ fieldtype: "Column Break" },
+			{ fieldname: "to_date", fieldtype: "Date", label: __("To Date"), default: to_date, reqd: 1 },
+			{ fieldtype: "Section Break" },
+			{ fieldname: "result", fieldtype: "HTML" },
+		],
+		primary_action_label: __("Refresh"),
+		primary_action: () => load(),
+	});
+
+	const fmt = (v) => (v === null || v === undefined ? "—" : format_currency(v));
+	const source_badge = {
+		mapped: `<span class="indicator-pill green">${__("Mapped")}</span>`,
+		default: `<span class="indicator-pill blue">${__("Default")}</span>`,
+		unmapped: `<span class="indicator-pill orange">${__("Unmapped")}</span>`,
+	};
+
+	function render(data) {
+		const warnings = (data.warnings || [])
+			.map((w) => `<div class="alert alert-warning" style="margin-bottom:6px">${frappe.utils.escape_html(w)}</div>`)
+			.join("");
+		const rows = data.lines
+			.map((l) => {
+				const accounts = l.accounts.length
+					? `<details><summary>${__("{0} accounts", [l.accounts.length])}</summary><ul style="margin:4px 0 0 0">${l.accounts
+							.map(
+								(a) =>
+									`<li>${a.sign < 0 ? "<b>−</b> " : ""}<a href="/app/account/${encodeURIComponent(a.account)}" target="_blank">${frappe.utils.escape_html(a.account)}</a></li>`
+							)
+							.join("")}</ul></details>`
+					: `<span class="text-muted">${l.source === "default" && ["revenue", "opex"].includes(l.code) ? __("Root total minus other lines") : "—"}</span>`;
+				return `<tr>
+					<td><b>${frappe.utils.escape_html(l.label)}</b><div class="text-muted small">${frappe.utils.escape_html(l.label_ar)}</div></td>
+					<td>${source_badge[l.source] || ""}</td>
+					<td class="text-muted small">${l.kind === "Balance Sheet" ? __("Closing") : __("Period")}</td>
+					<td class="text-right">${l.kind === "Balance Sheet" ? fmt(l.opening) : ""}</td>
+					<td class="text-right"><b>${fmt(l.value)}</b></td>
+					<td>${accounts}</td>
+				</tr>`;
+			})
+			.join("");
+		const t = data.totals;
+		const totals = [
+			[__("Total Assets"), t.total_assets],
+			[__("Total Liabilities"), t.total_liabilities],
+			[__("Total Equity (incl. unclosed profit)"), t.total_equity],
+			[__("Gross Profit"), t.gross_profit],
+			["EBIT", t.ebit],
+			["EBITDA", t.ebitda],
+			[__("Net Income"), t.net_income],
+			[__("Operating Cash Flow"), t.operating_cash_flow],
+			[__("Capex"), t.capex],
+			[__("Principal Repayments"), t.principal_repayments],
+			[__("Free Cash Flow"), t.free_cash_flow],
+			[__("Balance Check (should be 0)"), t.balance_check],
+		]
+			.map(([l, v]) => `<tr><td>${l}</td><td class="text-right">${fmt(v)}</td></tr>`)
+			.join("");
+
+		d.fields_dict.result.$wrapper.html(`
+			${warnings}
+			<table class="table table-bordered table-sm">
+				<thead><tr><th>${__("Line")}</th><th>${__("Source")}</th><th>${__("Basis")}</th>
+					<th class="text-right">${__("Opening")}</th><th class="text-right">${__("Amount")}</th><th>${__("Accounts")}</th></tr></thead>
+				<tbody>${rows}</tbody>
+			</table>
+			<h6>${__("Totals and derived figures")}</h6>
+			<table class="table table-bordered table-sm" style="max-width:520px"><tbody>${totals}</tbody></table>`);
+	}
+
+	function load() {
+		const v = d.get_values();
+		if (!v) return;
+		d.fields_dict.result.$wrapper.html(`<div class="text-muted">${__("Loading...")}</div>`);
+		frappe
+			.call({
+				method: "acc_egypt_cust.financial_kpi.api.preview_lines",
+				args: { company, from_date: v.from_date, to_date: v.to_date },
+			})
+			.then((r) => render(r.message));
+	}
+
+	d.show();
+	load();
+}
 
 frappe.ui.form.on("Financial KPI Account Map", {
 	line(frm, cdt, cdn) {
