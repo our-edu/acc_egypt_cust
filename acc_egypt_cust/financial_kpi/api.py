@@ -1,7 +1,50 @@
 import frappe
 from frappe import _
+from frappe.utils import add_days, add_years, date_diff, getdate
 
-from .lines import get_inputs
+from .lines import get_inputs, get_settings
+from .ratios import compute_ratios, flatten
+
+COMPARE_MODES = ("last_year", "previous_period")
+
+
+def comparison_period(from_date, to_date, compare="last_year"):
+	"""The period the current one is compared with: same dates a year earlier,
+	or the period of the same length just before it."""
+	from_date, to_date = getdate(from_date), getdate(to_date)
+	if compare == "previous_period":
+		length = date_diff(to_date, from_date) + 1
+		return add_days(from_date, -length), add_days(from_date, -1)
+	return add_years(from_date, -1), add_years(to_date, -1)
+
+
+@frappe.whitelist()
+def get_ratios(company, from_date, to_date, compare="last_year"):
+	"""Ratios for a period vs its comparison period, plus the inputs behind them."""
+	_check_permission(company)
+	if compare not in COMPARE_MODES:
+		frappe.throw(_("Unknown comparison {0}").format(compare))
+	if getdate(from_date) > getdate(to_date):
+		frappe.throw(_("From Date must be before To Date"))
+
+	settings = get_settings(company)
+	prev_from, prev_to = comparison_period(from_date, to_date, compare)
+	before_from, before_to = comparison_period(prev_from, prev_to, compare)
+
+	current = get_inputs(company, from_date, to_date, settings)
+	previous = get_inputs(company, prev_from, prev_to, settings)
+	before_previous = get_inputs(company, before_from, before_to, settings)
+
+	return {
+		"company": company,
+		"periods": {
+			"current": [current.from_date, current.to_date],
+			"previous": [previous.from_date, previous.to_date],
+		},
+		"ratios": compute_ratios(flatten(current), flatten(previous), settings, flatten(before_previous)),
+		"inputs": {"current": flatten(current), "previous": flatten(previous)},
+		"warnings": current.warnings,
+	}
 
 
 def _check_permission(company):

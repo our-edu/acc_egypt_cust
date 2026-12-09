@@ -188,6 +188,8 @@ def get_inputs(company, from_date, to_date, settings=None, finance_book=None):
 		from_date=str(engine.from_date),
 		to_date=str(engine.to_date),
 		days=date_diff(engine.to_date, engine.from_date) + 1,
+		# False when nothing is posted up to to_date (period before the books start)
+		has_data=bool(engine.balances),
 		lines=lines,
 		totals=frappe._dict(
 			total_assets=total_assets,
