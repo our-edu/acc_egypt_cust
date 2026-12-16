@@ -8,6 +8,9 @@ frappe.ui.form.on("Financial KPI Settings", {
 		frappe.call(`${KPI_METHOD}.get_line_root_types`).then((r) => {
 			frm.__line_root_types = r.message || {};
 		});
+		frappe.call(`${KPI_METHOD}.get_ratio_defaults`).then((r) => {
+			frm.__ratio_defaults = r.message || {};
+		});
 	},
 
 	setup(frm) {
@@ -149,5 +152,13 @@ frappe.ui.form.on("Financial KPI Account Map", {
 	line(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		if (row.account) frappe.model.set_value(cdt, cdn, "account", "");
+	},
+});
+
+frappe.ui.form.on("Financial KPI Target", {
+	// Start from the ratio's defaults, so adding a row to change one thing keeps the rest
+	ratio(frm, cdt, cdn) {
+		const defaults = (frm.__ratio_defaults || {})[locals[cdt][cdn].ratio];
+		if (defaults) frappe.model.set_value(cdt, cdn, defaults);
 	},
 });

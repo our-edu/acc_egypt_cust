@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_years, date_diff, getdate
 
+from .layout import get_layout
 from .lines import get_inputs, get_settings
 from .ratios import compute_ratios, flatten
 
@@ -71,6 +72,7 @@ def get_ratios(company, from_date, to_date, compare="last_year"):
 		"lines": lines,
 		"totals": {"current": current.totals, "previous": previous.totals if has_previous else None},
 		"warnings": current.warnings,
+		"layout": get_layout(settings),
 		"settings_exists": bool(frappe.db.exists("Financial KPI Settings", {"company": company})),
 	}
 

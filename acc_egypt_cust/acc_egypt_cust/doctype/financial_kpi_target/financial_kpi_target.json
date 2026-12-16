@@ -7,7 +7,9 @@
   "ratio",
   "target",
   "direction",
-  "show"
+  "show",
+  "show_card",
+  "card_order"
  ],
  "fields": [
   {
@@ -17,7 +19,7 @@
    "label": "Ratio",
    "reqd": 1,
    "options": "\nCurrent Ratio\nQuick Ratio\nCash Ratio\nWorking Capital\nOperating Cash Flow Ratio\nGross Margin\nOperating Margin\nEBITDA Margin\nNet Margin\nReturn on Assets\nReturn on Equity\nReturn on Capital Employed\nReceivables Turnover\nDays Sales Outstanding\nInventory Turnover\nDays Inventory Outstanding\nPayables Turnover\nDays Payables Outstanding\nCash Conversion Cycle\nAsset Turnover\nFixed Asset Turnover\nDebt to Equity\nLiabilities to Equity\nDebt Ratio\nEquity Multiplier\nNet Debt\nNet Debt to EBITDA\nInterest Coverage\nDebt Service Coverage\nFree Cash Flow\nCash Conversion of Earnings\nOperating Cash Flow Margin\nCapex to Depreciation\nRevenue Growth\nEBITDA Growth\nNet Income Growth\nROE via DuPont",
-   "columns": 4
+   "columns": 3
   },
   {
    "fieldname": "target",
@@ -41,14 +43,31 @@
    "fieldname": "show",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Show",
+   "label": "In Table",
    "default": "1",
    "columns": 1
+  },
+  {
+   "fieldname": "show_card",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "As Card",
+   "default": "0",
+   "columns": 1
+  },
+  {
+   "fieldname": "card_order",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Card Order",
+   "columns": 1,
+   "non_negative": 1,
+   "description": "Cards are shown from the lowest number. Cards without a number come last."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-08 10:00:00.000000",
+ "modified": "2026-12-16 12:30:00.000000",
  "modified_by": "Administrator",
  "module": "Acc Egypt Cust",
  "name": "Financial KPI Target",

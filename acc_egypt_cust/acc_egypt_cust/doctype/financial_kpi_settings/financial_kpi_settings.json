@@ -9,6 +9,14 @@
   "annualize_ytd",
   "account_map_section",
   "account_map",
+  "layout_section",
+  "show_margins_chart",
+  "show_liquidity_chart",
+  "column_break_layout",
+  "show_cycle_chart",
+  "show_leverage_chart",
+  "column_break_layout_2",
+  "show_inputs",
   "targets_section",
   "targets"
  ],
@@ -46,9 +54,54 @@
    "options": "Financial KPI Account Map"
   },
   {
+   "fieldname": "layout_section",
+   "fieldtype": "Section Break",
+   "label": "Dashboard Sections",
+   "description": "Choose what the dashboard shows for this company. Cards and table rows are chosen in the table below."
+  },
+  {
+   "fieldname": "show_margins_chart",
+   "fieldtype": "Check",
+   "label": "Show Profit Margins Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_liquidity_chart",
+   "fieldtype": "Check",
+   "label": "Show Liquidity Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "column_break_layout",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "show_cycle_chart",
+   "fieldtype": "Check",
+   "label": "Show Operating Cycle Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_leverage_chart",
+   "fieldtype": "Check",
+   "label": "Show Leverage Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "column_break_layout_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "show_inputs",
+   "fieldtype": "Check",
+   "label": "Show Inputs (from the Ledger)",
+   "default": "1"
+  },
+  {
    "fieldname": "targets_section",
    "fieldtype": "Section Break",
-   "label": "Targets"
+   "label": "Ratios, Targets and Cards",
+   "description": "Ratios not listed here use their default target and card."
   },
   {
    "fieldname": "targets",
@@ -59,7 +112,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-08 10:00:00.000000",
+ "modified": "2026-12-16 12:30:00.000000",
  "modified_by": "Administrator",
  "module": "Acc Egypt Cust",
  "name": "Financial KPI Settings",

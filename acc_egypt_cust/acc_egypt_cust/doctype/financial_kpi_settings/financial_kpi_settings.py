@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from acc_egypt_cust.financial_kpi.definitions import LINES, RATIOS
+from acc_egypt_cust.financial_kpi.definitions import LINES, RATIOS, default_card
 
 
 class FinancialKPISettings(Document):
@@ -83,18 +83,33 @@ class FinancialKPISettings(Document):
 	def load_default_targets(self):
 		"""Add the workbook's default target for every ratio not already in the table."""
 		existing = {r.ratio for r in self.targets}
-		for label, ratio in RATIOS.items():
+		for label in RATIOS:
 			if label in existing:
 				continue
 			self.append(
 				"targets",
 				{
 					"ratio": label,
-					"target": ratio["target"] if ratio["target"] is not None else 0,
-					"direction": ratio["direction"],
-					"show": 1,
+					**get_row_defaults(label),
 				},
 			)
+
+
+def get_row_defaults(label):
+	ratio = RATIOS[label]
+	show_card, card_order = default_card(label)
+	return {
+		"target": ratio["target"] if ratio["target"] is not None else 0,
+		"direction": ratio["direction"],
+		"show": 1,
+		"show_card": show_card,
+		"card_order": card_order,
+	}
+
+
+@frappe.whitelist()
+def get_ratio_defaults():
+	return {label: get_row_defaults(label) for label in RATIOS}
 
 
 @frappe.whitelist()

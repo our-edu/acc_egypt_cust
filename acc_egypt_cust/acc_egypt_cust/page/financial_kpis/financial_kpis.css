@@ -19,7 +19,7 @@
 	padding: 8px 12px;
 }
 
-/* tiles: 4 x 3 like the workbook's dashboard sheet */
+/* tiles: 4 per row like the workbook's dashboard sheet */
 .fkpi-tiles {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));

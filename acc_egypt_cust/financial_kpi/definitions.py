@@ -69,3 +69,24 @@ RATIOS = {
 	"Net Income Growth": {"code": "net_income_growth", "label_ar": "نمو صافي الربح", "group": "Growth", "target": 0.05, "direction": ">="},
 	"ROE via DuPont": {"code": "roe_dupont", "label_ar": "ROE من DuPont", "group": "DuPont", "target": None, "direction": ""},
 }
+
+# Ratios shown as cards by default, in order (the workbook's "لوحة المدير" sheet).
+DEFAULT_CARDS = (
+	"Current Ratio", "Quick Ratio", "Net Margin", "Return on Equity",
+	"Days Sales Outstanding", "Cash Conversion Cycle", "Debt to Equity", "Interest Coverage",
+	"EBITDA Margin", "Free Cash Flow", "Revenue Growth", "Debt Service Coverage",
+)
+
+# dashboard section -> Financial KPI Settings check field
+SECTIONS = {
+	"margins": "show_margins_chart",
+	"liquidity": "show_liquidity_chart",
+	"cycle": "show_cycle_chart",
+	"leverage": "show_leverage_chart",
+	"inputs": "show_inputs",
+}
+
+
+def default_card(label):
+	"""(show_card, card_order) of a ratio the settings say nothing about."""
+	return (1, DEFAULT_CARDS.index(label) + 1) if label in DEFAULT_CARDS else (0, 0)

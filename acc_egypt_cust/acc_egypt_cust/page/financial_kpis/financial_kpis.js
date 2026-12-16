@@ -33,29 +33,22 @@ const GROUPS = {
 	DuPont: t("DuPont Analysis", "تحليل DuPont"),
 };
 
-// the 12 tiles of the workbook's dashboard sheet, in its order
-const TILES = [
-	"current_ratio", "quick_ratio", "net_margin", "roe",
-	"dso", "ccc", "debt_to_equity", "interest_coverage",
-	"ebitda_margin", "fcf", "revenue_growth", "dscr",
-];
-
 // chart bars use short labels: frappe charts truncates long x-axis labels
 const CHARTS = [
 	{
-		title: t("Profit Margins (%)", "هوامش الربحية (%)"), percent: true,
+		key: "margins", title: t("Profit Margins (%)", "هوامش الربحية (%)"), percent: true,
 		codes: { gross_margin: t("Gross", "مجمل"), operating_margin: t("Operating", "تشغيلي"), ebitda_margin: "EBITDA", net_margin: t("Net", "صافي") },
 	},
 	{
-		title: t("Liquidity", "السيولة"),
+		key: "liquidity", title: t("Liquidity", "السيولة"),
 		codes: { current_ratio: t("Current", "التداول"), quick_ratio: t("Quick", "السريعة"), cash_ratio: t("Cash", "النقدية") },
 	},
 	{
-		title: t("Operating Cycle (days)", "دورة التشغيل (أيام)"),
+		key: "cycle", title: t("Operating Cycle (days)", "دورة التشغيل (أيام)"),
 		codes: { dso: "DSO", dio: "DIO", dpo: "DPO", ccc: "CCC" },
 	},
 	{
-		title: t("Leverage", "الرفع المالي"),
+		key: "leverage", title: t("Leverage", "الرفع المالي"),
 		codes: { debt_to_equity: t("Debt/Equity", "الدين/الملكية"), liabilities_to_equity: t("Liab./Equity", "الالتزامات/الملكية"), debt_ratio: t("Debt Ratio", "نسبة الدين"), net_debt_to_ebitda: t("Net Debt/EBITDA", "صافي الدين/EBITDA") },
 	},
 ];
@@ -87,7 +80,8 @@ class FinancialKPIs {
 	}
 
 	on_show() {
-		if (this.data) this.render();
+		// reload, the settings may have changed since the page was last shown
+		if (this.data) this.load();
 	}
 
 	// ------------------------------------------------------------------ filters
@@ -253,13 +247,15 @@ class FinancialKPIs {
 		this.ratios = {};
 		d.ratios.forEach((r) => (this.ratios[r.code] = r));
 		this.charts = [];
+		const { cards, sections } = d.layout;
+		const charts = CHARTS.map((c, i) => (sections[c.key] ? `<div class="fkpi-card"><div class="fkpi-card-title">${esc(c.title)}</div><div class="fkpi-chart" data-chart="${i}"></div></div>` : "")).join("");
 		this.$body.html(`
 			${this.render_header()}
 			${this.render_warnings()}
-			<div class="fkpi-tiles">${TILES.map((c) => this.render_tile(this.ratios[c])).join("")}</div>
-			<div class="fkpi-charts">${CHARTS.map((c, i) => `<div class="fkpi-card"><div class="fkpi-card-title">${esc(c.title)}</div><div class="fkpi-chart" data-chart="${i}"></div></div>`).join("")}</div>
-			<div class="fkpi-card">${this.render_table()}</div>
-			<div class="fkpi-card">${this.render_inputs()}</div>`);
+			${cards.length ? `<div class="fkpi-tiles">${cards.map((c) => this.render_tile(this.ratios[c])).join("")}</div>` : ""}
+			${charts ? `<div class="fkpi-charts">${charts}</div>` : ""}
+			${d.ratios.some((r) => r.show) ? `<div class="fkpi-card">${this.render_table()}</div>` : ""}
+			${sections.inputs ? `<div class="fkpi-card">${this.render_inputs()}</div>` : ""}`);
 		this.bind();
 		// charts need the container laid out to measure their width
 		setTimeout(() => this.render_charts(), 0);
