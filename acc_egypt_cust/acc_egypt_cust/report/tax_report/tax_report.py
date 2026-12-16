@@ -1,0 +1,148 @@
+# Copyright (c) 2026, Custom
+# License: GNU General Public License v3. See license.txt
+
+"""Tax paid on submitted purchase invoices, one row per invoice, tax account and tax rate.
+
+Amounts are in company currency and come from the invoice's Item Wise Tax Details, so an
+invoice mixing rates is split correctly. Returns are negative.
+
+By default only taxes added to the invoice on accounts of type "Tax" are listed, which leaves
+out withholding tax (deducted), rounding and other charges. Selecting a Tax Account lists that
+account whatever its type; deducted taxes then show as negative.
+"""
+
+import frappe
+from frappe import _
+from frappe.utils import flt, getdate
+
+CURRENCY = "Company:company:default_currency"
+
+
+def execute(filters=None):
+	filters = frappe._dict(filters or {})
+	validate_filters(filters)
+
+	data = get_data(filters)
+	if data:
+		data.append(get_total_row(data, filters))
+
+	return get_columns(), data
+
+
+def validate_filters(filters):
+	for fieldname, label in (
+		("company", _("Company")),
+		("from_date", _("From Date")),
+		("to_date", _("To Date")),
+	):
+		if not filters.get(fieldname):
+			frappe.throw(_("{0} is mandatory").format(label))
+
+	if getdate(filters.from_date) > getdate(filters.to_date):
+		frappe.throw(_("From Date cannot be after To Date"))
+
+
+def get_columns():
+	def column(label, fieldname, fieldtype, width, options=None):
+		return {
+			"label": label,
+			"fieldname": fieldname,
+			"fieldtype": fieldtype,
+			"width": width,
+			"options": options,
+		}
+
+	return [
+		column(_("Purchase Invoice"), "purchase_invoice", "Link", 180, "Purchase Invoice"),
+		column(_("Posting Date"), "posting_date", "Date", 110),
+		column(_("Supplier Invoice No"), "bill_no", "Data", 150),
+		column(_("Supplier Date"), "bill_date", "Date", 110),
+		column(_("Amount"), "amount", "Currency", 130, CURRENCY),
+		column(_("Tax Rate"), "tax_rate", "Percent", 90),
+		column(_("Total Taxes"), "total_taxes", "Currency", 130, CURRENCY),
+		column(_("Total"), "total", "Currency", 130, CURRENCY),
+		column(_("Tax Id"), "tax_id", "Data", 150),
+		column(_("Supplier"), "supplier_name", "Data", 220),
+		column(_("Title"), "title", "Data", 280),
+	]
+
+
+def get_data(filters):
+	conditions = [
+		"pi.docstatus = 1",
+		"pi.company = %(company)s",
+		"pi.posting_date BETWEEN %(from_date)s AND %(to_date)s",
+	]
+
+	if filters.tax_account:
+		conditions.append("tax.account_head = %(tax_account)s")
+	else:
+		conditions.append("acc.account_type = 'Tax' AND tax.add_deduct_tax = 'Add'")
+
+	if filters.supplier:
+		conditions.append("pi.supplier = %(supplier)s")
+
+	if flt(filters.tax_rate):
+		conditions.append("ABS(IFNULL(detail.rate, tax.rate) - %(tax_rate)s) < 0.001")
+
+	if filters.invoice_type:
+		conditions.append("pi.is_return = %(is_return)s")
+		filters.is_return = 1 if filters.invoice_type == "Return" else 0
+
+	# Both amounts of a detail row are negative for a deducted tax: flip the taxable amount back.
+	# Tax rows without details (not created by the tax calculation) fall back to the invoice totals.
+	data = frappe.db.sql(
+		f"""
+		SELECT
+			pi.name AS purchase_invoice,
+			pi.posting_date,
+			pi.bill_no,
+			pi.bill_date,
+			SUM(
+				IF(detail.name IS NULL, pi.base_net_total,
+					IF(tax.add_deduct_tax = 'Deduct', -1, 1) * detail.taxable_amount)
+			) AS amount,
+			IFNULL(detail.rate, tax.rate) AS tax_rate,
+			SUM(
+				IF(detail.name IS NULL,
+					IF(tax.add_deduct_tax = 'Deduct', -1, 1) * tax.base_tax_amount_after_discount_amount,
+					detail.amount)
+			) AS total_taxes,
+			COALESCE(NULLIF(pi.tax_id, ''), supplier.tax_id) AS tax_id,
+			IFNULL(NULLIF(pi.supplier_name, ''), pi.supplier) AS supplier_name,
+			pi.title
+		FROM `tabPurchase Invoice` pi
+		INNER JOIN `tabPurchase Taxes and Charges` tax
+			ON tax.parent = pi.name AND tax.parenttype = 'Purchase Invoice'
+		INNER JOIN `tabAccount` acc ON acc.name = tax.account_head
+		LEFT JOIN `tabItem Wise Tax Detail` detail
+			ON detail.parent = pi.name
+			AND detail.parenttype = 'Purchase Invoice'
+			AND detail.tax_row = tax.name
+		LEFT JOIN `tabSupplier` supplier ON supplier.name = pi.supplier
+		WHERE {" AND ".join(conditions)}
+		GROUP BY pi.name, tax.account_head, IFNULL(detail.rate, tax.rate)
+		ORDER BY pi.posting_date, pi.name, tax_rate DESC
+		""",
+		filters,
+		as_dict=True,
+	)
+
+	for row in data:
+		row.company = filters.company
+		row.amount = flt(row.amount, 2)
+		row.total_taxes = flt(row.total_taxes, 2)
+		row.total = flt(row.amount + row.total_taxes, 2)
+
+	return data
+
+
+def get_total_row(data, filters):
+	total = frappe._dict(
+		purchase_invoice=_("Total"),
+		company=filters.company,
+		is_total_row=1,
+	)
+	for fieldname in ("amount", "total_taxes", "total"):
+		total[fieldname] = flt(sum(row[fieldname] for row in data), 2)
+	return total
