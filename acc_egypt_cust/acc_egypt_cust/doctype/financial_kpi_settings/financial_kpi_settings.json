@@ -1,0 +1,211 @@
+{
+ "actions": [],
+ "creation": "2026-12-08 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "column_break_main",
+  "annualize_ytd",
+  "account_map_section",
+  "account_map",
+  "layout_section",
+  "show_trend_chart",
+  "show_margins_chart",
+  "show_liquidity_chart",
+  "column_break_layout",
+  "show_cycle_chart",
+  "show_leverage_chart",
+  "column_break_layout_2",
+  "show_inputs",
+  "targets_section",
+  "targets",
+  "custom_figures_section",
+  "custom_figures",
+  "custom_inputs_section",
+  "custom_inputs",
+  "custom_input_accounts"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "annualize_ytd",
+   "fieldtype": "Check",
+   "label": "Annualize Partial-Year Ratios",
+   "default": "1",
+   "description": "Scale period flows (revenue, profit, EBITDA) to a full year in return and coverage ratios when the period is shorter than a year."
+  },
+  {
+   "fieldname": "account_map_section",
+   "fieldtype": "Section Break",
+   "label": "Account Map",
+   "description": "Map each line to the accounts it sums. Unmapped lines use defaults from Account Type / Root Type where possible."
+  },
+  {
+   "fieldname": "account_map",
+   "fieldtype": "Table",
+   "label": "Account Map",
+   "options": "Financial KPI Account Map"
+  },
+  {
+   "fieldname": "layout_section",
+   "fieldtype": "Section Break",
+   "label": "Dashboard Sections",
+   "description": "Choose what the dashboard shows for this company. Cards and table rows are chosen in the table below."
+  },
+  {
+   "fieldname": "show_trend_chart",
+   "fieldtype": "Check",
+   "label": "Show Monthly Trend Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_margins_chart",
+   "fieldtype": "Check",
+   "label": "Show Profit Margins Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_liquidity_chart",
+   "fieldtype": "Check",
+   "label": "Show Liquidity Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "column_break_layout",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "show_cycle_chart",
+   "fieldtype": "Check",
+   "label": "Show Operating Cycle Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_leverage_chart",
+   "fieldtype": "Check",
+   "label": "Show Leverage Chart",
+   "default": "1"
+  },
+  {
+   "fieldname": "column_break_layout_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "show_inputs",
+   "fieldtype": "Check",
+   "label": "Show Inputs (from the Ledger)",
+   "default": "1"
+  },
+  {
+   "fieldname": "targets_section",
+   "fieldtype": "Section Break",
+   "label": "Ratios, Targets and Cards",
+   "description": "Ratios not listed here use their default target and card."
+  },
+  {
+   "fieldname": "targets",
+   "fieldtype": "Table",
+   "label": "Targets",
+   "options": "Financial KPI Target"
+  },
+  {
+   "fieldname": "custom_figures_section",
+   "fieldtype": "Section Break",
+   "label": "Custom Figures",
+   "description": "Add your own figures from the ledger inputs. Open a row to test its equation."
+  },
+  {
+   "fieldname": "custom_figures",
+   "fieldtype": "Table",
+   "label": "Custom Figures",
+   "options": "Financial KPI Custom Figure"
+  },
+  {
+   "fieldname": "custom_inputs_section",
+   "fieldtype": "Section Break",
+   "label": "Custom Inputs",
+   "description": "Managed on the Financial KPIs dashboard: Customize, then open a figure.",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "custom_inputs",
+   "fieldtype": "Table",
+   "label": "Custom Inputs",
+   "options": "Financial KPI Custom Input",
+   "read_only": 1
+  },
+  {
+   "fieldname": "custom_input_accounts",
+   "fieldtype": "Table",
+   "label": "Accounts of Custom Inputs",
+   "options": "Financial KPI Input Account",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-16 14:17:33.621425",
+ "modified_by": "Administrator",
+ "module": "Acc Egypt Cust",
+ "name": "Financial KPI Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "CFO",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:company",
+ "naming_rule": "By fieldname",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "title_field": "company"
+}

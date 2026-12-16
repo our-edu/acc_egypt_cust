@@ -1,0 +1,71 @@
+{
+ "actions": [],
+ "creation": "2026-12-16 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "input_name",
+  "input_name_ar",
+  "code",
+  "method",
+  "measure",
+  "equation"
+ ],
+ "fields": [
+  {
+   "fieldname": "input_name",
+   "fieldtype": "Data",
+   "label": "Input Name",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "input_name_ar",
+   "fieldtype": "Data",
+   "label": "Input Name (Arabic)"
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "in_list_view": 1,
+   "reqd": 1,
+   "read_only": 1,
+   "description": "The name used in equations."
+  },
+  {
+   "fieldname": "method",
+   "fieldtype": "Select",
+   "label": "Calculated From",
+   "options": "Accounts\nEquation",
+   "default": "Accounts",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "measure",
+   "fieldtype": "Select",
+   "label": "Measure",
+   "options": "\nBalance at period end\nBalance at period start\nMovement in period\nTotal debits in period\nTotal credits in period",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "equation",
+   "fieldtype": "Small Text",
+   "label": "Equation"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-16 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Acc Egypt Cust",
+ "name": "Financial KPI Custom Input",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "creation": "2026-12-16 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "input",
+  "account",
+  "sign"
+ ],
+ "fields": [
+  {
+   "fieldname": "input",
+   "fieldtype": "Data",
+   "label": "Input",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "label": "Account",
+   "options": "Account",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "sign",
+   "fieldtype": "Select",
+   "label": "Sign",
+   "options": "+1\n-1",
+   "default": "+1",
+   "in_list_view": 1,
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-16 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Acc Egypt Cust",
+ "name": "Financial KPI Input Account",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

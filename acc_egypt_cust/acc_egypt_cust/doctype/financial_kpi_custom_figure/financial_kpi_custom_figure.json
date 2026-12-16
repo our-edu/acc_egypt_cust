@@ -1,0 +1,139 @@
+{
+ "actions": [],
+ "creation": "2026-12-16 13:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "figure_name",
+  "figure_name_ar",
+  "group",
+  "format",
+  "column_break_display",
+  "show",
+  "show_card",
+  "card_order",
+  "direction",
+  "target",
+  "equation_section",
+  "equation",
+  "test_equation",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "figure_name",
+   "fieldtype": "Data",
+   "label": "Figure Name",
+   "in_list_view": 1,
+   "reqd": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "figure_name_ar",
+   "fieldtype": "Data",
+   "label": "Figure Name (Arabic)"
+  },
+  {
+   "fieldname": "group",
+   "fieldtype": "Select",
+   "label": "Group",
+   "options": "Liquidity\nProfitability\nEfficiency\nLeverage\nCash Flow\nGrowth\nOther",
+   "default": "Other",
+   "reqd": 1
+  },
+  {
+   "fieldname": "format",
+   "fieldtype": "Select",
+   "label": "Format",
+   "options": "Ratio\nPercent\nDays\nAmount",
+   "default": "Ratio",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Percent shows 0.3 as 30%."
+  },
+  {
+   "fieldname": "column_break_display",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "show",
+   "fieldtype": "Check",
+   "label": "In Table",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "show_card",
+   "fieldtype": "Check",
+   "label": "As Card",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "card_order",
+   "fieldtype": "Int",
+   "label": "Card Order",
+   "in_list_view": 1,
+   "columns": 1,
+   "non_negative": 1,
+   "description": "Cards are shown from the lowest number. Cards without a number come last."
+  },
+  {
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "label": "Good When",
+   "options": "\n>=\n<=",
+   "description": "Leave empty to show the figure without a good/warning status."
+  },
+  {
+   "fieldname": "target",
+   "fieldtype": "Float",
+   "label": "Target",
+   "in_list_view": 1,
+   "columns": 1,
+   "precision": "4",
+   "description": "Percentages as fractions: 0.3 = 30%."
+  },
+  {
+   "fieldname": "equation_section",
+   "fieldtype": "Section Break",
+   "label": "Equation"
+  },
+  {
+   "fieldname": "equation",
+   "fieldtype": "Small Text",
+   "label": "Equation",
+   "in_list_view": 1,
+   "reqd": 1,
+   "columns": 3,
+   "description": "Example: opex / revenue. Use + - * / ( ) and abs, min, max. Start a name with prev_ for the comparison period, e.g. prev_revenue."
+  },
+  {
+   "fieldname": "test_equation",
+   "fieldtype": "Button",
+   "label": "Test Equation"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Explanation",
+   "description": "Shown under the equation on the dashboard."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-16 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Acc Egypt Cust",
+ "name": "Financial KPI Custom Figure",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

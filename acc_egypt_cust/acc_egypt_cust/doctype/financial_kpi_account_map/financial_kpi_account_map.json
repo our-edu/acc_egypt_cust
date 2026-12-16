@@ -1,0 +1,64 @@
+{
+ "actions": [],
+ "creation": "2026-12-08 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "line",
+  "account",
+  "sign",
+  "note"
+ ],
+ "fields": [
+  {
+   "fieldname": "line",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Line",
+   "reqd": 1,
+   "options": "\nCash and Cash Equivalents\nShort-term Investments\nAccounts Receivable\nInventory\nTotal Current Assets\nNet Fixed Assets\nAccounts Payable\nShort-term Debt\nTotal Current Liabilities\nLong-term Debt\nRevenue\nOther Income\nCost of Goods Sold\nOperating Expenses\nDepreciation and Amortization\nInterest Expense\nIncome Tax",
+   "columns": 3
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Account",
+   "reqd": 1,
+   "options": "Account",
+   "columns": 4,
+   "description": "A group account includes all of its child accounts."
+  },
+  {
+   "fieldname": "sign",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Sign",
+   "reqd": 1,
+   "options": "+1\n-1",
+   "default": "+1",
+   "columns": 1,
+   "description": "-1 excludes this account from an account already included in the same line."
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Note",
+   "columns": 2
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-08 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Acc Egypt Cust",
+ "name": "Financial KPI Account Map",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

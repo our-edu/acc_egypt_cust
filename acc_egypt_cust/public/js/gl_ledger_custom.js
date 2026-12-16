@@ -4,8 +4,13 @@
 frappe.query_reports["General Ledger"] = {
     
     onload: function(report) {
+    // Opened with a company in the URL (e.g. from Financial KPIs): do not ask for it again.
+    // Read before the timeout, because the report writes its own filters to the URL on refresh.
+    const company_in_url = new URLSearchParams(window.location.search).get("company");
+
     setTimeout(() => {
 
+            if (!company_in_url) {
             let d = new frappe.ui.Dialog({
                 title: __("Select Company"),
                 fields: [{
@@ -22,6 +27,7 @@ frappe.query_reports["General Ledger"] = {
             });
 
             d.show();
+            }
         
 
         let print_button = report.page.add_inner_button(
