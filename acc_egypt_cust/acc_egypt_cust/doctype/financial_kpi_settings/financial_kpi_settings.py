@@ -6,12 +6,14 @@ from frappe import _
 from frappe.model.document import Document
 
 from acc_egypt_cust.financial_kpi.definitions import LINES, RATIOS, default_card
+from acc_egypt_cust.financial_kpi.equation import EquationError, parse
 
 
 class FinancialKPISettings(Document):
 	def validate(self):
 		self.validate_account_map()
 		self.validate_targets()
+		self.validate_custom_figures()
 
 	def validate_account_map(self):
 		accounts = {
@@ -78,6 +80,18 @@ class FinancialKPISettings(Document):
 			seen.add(row.ratio)
 			if row.direction and row.target is None:
 				frappe.throw(_("Row #{0}: Set a target for {1} or clear its direction").format(row.idx, row.ratio))
+
+	def validate_custom_figures(self):
+		seen = {label.lower() for label in RATIOS}
+		for row in self.custom_figures:
+			row.figure_name = (row.figure_name or "").strip()
+			if row.figure_name.lower() in seen:
+				frappe.throw(_("Custom Figures row #{0}: there is already a figure named {1}").format(row.idx, row.figure_name))
+			seen.add(row.figure_name.lower())
+			try:
+				parse(row.equation)
+			except EquationError as e:
+				frappe.throw(_("Custom Figures row #{0} ({1}): {2}").format(row.idx, row.figure_name, str(e)))
 
 	@frappe.whitelist()
 	def load_default_targets(self):

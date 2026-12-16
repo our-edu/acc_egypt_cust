@@ -18,7 +18,9 @@
   "column_break_layout_2",
   "show_inputs",
   "targets_section",
-  "targets"
+  "targets",
+  "custom_figures_section",
+  "custom_figures"
  ],
  "fields": [
   {
@@ -108,11 +110,23 @@
    "fieldtype": "Table",
    "label": "Targets",
    "options": "Financial KPI Target"
+  },
+  {
+   "fieldname": "custom_figures_section",
+   "fieldtype": "Section Break",
+   "label": "Custom Figures",
+   "description": "Add your own figures from the ledger inputs. Open a row to test its equation."
+  },
+  {
+   "fieldname": "custom_figures",
+   "fieldtype": "Table",
+   "label": "Custom Figures",
+   "options": "Financial KPI Custom Figure"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-16 12:30:00.000000",
+ "modified": "2026-12-16 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Acc Egypt Cust",
  "name": "Financial KPI Settings",

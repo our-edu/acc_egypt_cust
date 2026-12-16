@@ -31,6 +31,7 @@ const GROUPS = {
 	"Cash Flow": t("Cash Flow", "التدفقات النقدية"),
 	Growth: t("Growth", "النمو"),
 	DuPont: t("DuPont Analysis", "تحليل DuPont"),
+	Other: t("Other", "أخرى"),
 };
 
 // chart bars use short labels: frappe charts truncates long x-axis labels
@@ -319,7 +320,7 @@ class FinancialKPIs {
 		const target = r.direction && r.target !== null ? `${r.direction === ">=" ? "≥" : "≤"} ${this.fmt(r.target, r.fmt)}` : "—";
 		return `<tr class="fkpi-row" data-code="${r.code}">
 				<td>${esc(this.label(r))}${r.annualized ? ` <span class="text-muted" title="${t("Annualized", "محسوبة سنويًا")}">↻</span>` : ""}
-					<div class="text-muted small">${esc(AR ? __(r.label) : r.label_ar)}</div></td>
+					<div class="text-muted small">${esc(r.custom && r.label === r.label_ar ? "" : AR ? __(r.label) : r.label_ar)}</div></td>
 				<td class="text-right"><b>${this.fmt(r.current, r.fmt)}</b></td>
 				<td class="text-right">${this.fmt(r.previous, r.fmt)}</td>
 				<td class="text-right">${this.fmt_change(r.change, r.fmt)}</td>
@@ -327,7 +328,7 @@ class FinancialKPIs {
 				<td>${this.status_pill(r.status)}</td>
 			</tr>
 			<tr class="fkpi-detail hidden" data-detail="${r.code}"><td colspan="6">
-				<div><b>${t("Formula", "طريقة الحساب")}:</b> ${esc(r.formula_ar)}</div>
+				<div><b>${t("Formula", "طريقة الحساب")}:</b> ${r.custom ? `<code dir="ltr">${esc(r.formula_ar)}</code>` : esc(r.formula_ar)}</div>
 				<div class="text-muted">${esc(r.explain_ar)}</div>
 			</td></tr>`;
 	}

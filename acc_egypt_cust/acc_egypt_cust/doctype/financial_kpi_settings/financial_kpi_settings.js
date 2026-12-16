@@ -162,3 +162,83 @@ frappe.ui.form.on("Financial KPI Target", {
 		if (defaults) frappe.model.set_value(cdt, cdn, defaults);
 	},
 });
+
+frappe.ui.form.on("Financial KPI Custom Figure", {
+	test_equation(frm, cdt, cdn) {
+		if (!frm.doc.company) {
+			frappe.msgprint(__("Select the company first."));
+			return;
+		}
+		show_equation_test(frm.doc.company, locals[cdt][cdn]);
+	},
+});
+
+function show_equation_test(company, row) {
+	const esc = frappe.utils.escape_html;
+	const [from_date, to_date] = default_period();
+	const d = new frappe.ui.Dialog({
+		title: __("Test Equation: {0}", [esc(row.figure_name || __("New Figure"))]),
+		size: "large",
+		fields: [
+			{ fieldname: "equation", fieldtype: "Small Text", label: __("Equation"), default: row.equation, reqd: 1 },
+			{ fieldtype: "Section Break" },
+			{ fieldname: "from_date", fieldtype: "Date", label: __("From Date"), default: from_date, reqd: 1 },
+			{ fieldtype: "Column Break" },
+			{ fieldname: "to_date", fieldtype: "Date", label: __("To Date"), default: to_date, reqd: 1 },
+			{ fieldtype: "Section Break" },
+			{ fieldname: "result", fieldtype: "HTML" },
+			{ fieldname: "names", fieldtype: "HTML" },
+		],
+		primary_action_label: __("Test"),
+		primary_action: (v) => {
+			const $result = d.fields_dict.result.$wrapper.empty();
+			frappe
+				.call({
+					method: "acc_egypt_cust.financial_kpi.api.test_equation",
+					args: { company, equation: v.equation, from_date: v.from_date, to_date: v.to_date },
+					freeze: true,
+				})
+				.then((r) => $result.html(render_result(r.message)));
+		},
+		secondary_action_label: __("Use This Equation"),
+		secondary_action: () => {
+			frappe.model.set_value(row.doctype, row.name, "equation", d.get_value("equation"));
+			d.hide();
+		},
+	});
+
+	function render_result(data) {
+		const number = (v) => (v === null || v === undefined ? "—" : format_number(v, null, 2));
+		const formats = {
+			Percent: (v) => `${format_number(v * 100, null, 1)}%`,
+			Days: (v) => __("{0} days", [format_number(v, null, 0)]),
+			Amount: (v) => format_currency(v, data.currency, 0),
+		};
+		const value =
+			data.value === null
+				? `— <span class="text-muted small">${__("An input has no value, or the equation divides by zero.")}</span>`
+				: (formats[row.format] || number)(data.value);
+		const inputs = data.inputs
+			.map((i) => `<tr><td><code>${esc(i.name)}</code></td><td>${esc(i.label)}</td><td class="text-right">${number(i.value)}</td></tr>`)
+			.join("");
+		return `<h4>${__("Result")}: ${value}</h4>
+			${inputs ? `<table class="table table-bordered table-sm"><tbody>${inputs}</tbody></table>` : ""}
+			<p class="text-muted small">${__("Uses the saved Account Map. prev_ names use the same period last year here; the dashboard uses its selected comparison.")}</p>`;
+	}
+
+	frappe.call("acc_egypt_cust.financial_kpi.api.get_equation_names").then((r) => {
+		const ar = (frappe.boot.lang || "").startsWith("ar");
+		const rows = r.message
+			.map((n) => `<tr><td><a data-name="${esc(n.name)}"><code>${esc(n.name)}</code></a></td><td>${esc(ar ? n.label_ar : n.label)}</td></tr>`)
+			.join("");
+		d.fields_dict.names.$wrapper
+			.html(`<details ${row.equation ? "" : "open"}><summary>${__("Available names (click to add)")}</summary>
+				<table class="table table-bordered table-sm"><tbody>${rows}</tbody></table></details>`)
+			.on("click", "[data-name]", (e) => {
+				const equation = d.get_value("equation") || "";
+				d.set_value("equation", `${equation}${equation && !/[\s(]$/.test(equation) ? " " : ""}${e.currentTarget.dataset.name}`);
+			});
+	});
+
+	d.show();
+}

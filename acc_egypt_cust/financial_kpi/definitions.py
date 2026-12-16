@@ -90,3 +90,19 @@ SECTIONS = {
 def default_card(label):
 	"""(show_card, card_order) of a ratio the settings say nothing about."""
 	return (1, DEFAULT_CARDS.index(label) + 1) if label in DEFAULT_CARDS else (0, 0)
+
+# totals and derived figures custom equations can use (lines.get_inputs) -> (label, label_ar)
+EQUATION_TOTALS = {
+	"total_assets": ("Total Assets", "إجمالي الأصول"),
+	"total_liabilities": ("Total Liabilities", "إجمالي الالتزامات"),
+	"total_equity": ("Total Equity", "إجمالي حقوق الملكية"),
+	"gross_profit": ("Gross Profit", "مجمل الربح"),
+	"ebit": ("EBIT", "EBIT"),
+	"ebitda": ("EBITDA", "EBITDA"),
+	"profit_before_tax": ("Profit Before Tax", "الربح قبل الضريبة"),
+	"net_income": ("Net Income", "صافي الربح"),
+	"operating_cash_flow": ("Operating Cash Flow", "التدفق النقدي التشغيلي"),
+	"capex": ("Capital Expenditure", "النفقات الرأسمالية"),
+	"principal_repayments": ("Principal Repayments", "سداد أصل القروض"),
+	"free_cash_flow": ("Free Cash Flow", "التدفق النقدي الحر"),
+}

@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_years, date_diff, getdate
 
+from .custom import compute_custom_figures, with_data
+from .equation import PREVIOUS, EquationError, evaluate, get_names, parse
 from .layout import get_layout
 from .lines import get_inputs, get_settings
 from .ratios import compute_ratios, flatten
@@ -46,6 +48,7 @@ def get_ratios(company, from_date, to_date, compare="last_year"):
 	before_previous = get_inputs(company, before_from, before_to, settings)
 
 	has_previous = previous.has_data
+	periods = (flatten(current), flatten(previous), settings, flatten(before_previous))
 	lines = [
 		{
 			"code": code,
@@ -68,7 +71,7 @@ def get_ratios(company, from_date, to_date, compare="last_year"):
 			"previous": [previous.from_date, previous.to_date],
 		},
 		"has_previous": has_previous,
-		"ratios": compute_ratios(flatten(current), flatten(previous), settings, flatten(before_previous)),
+		"ratios": compute_ratios(*periods) + compute_custom_figures(*periods),
 		"lines": lines,
 		"totals": {"current": current.totals, "previous": previous.totals if has_previous else None},
 		"warnings": current.warnings,
@@ -116,4 +119,45 @@ def preview_lines(company, from_date, to_date):
 		"lines": lines,
 		"totals": inputs.totals,
 		"warnings": inputs.warnings,
+	}
+
+
+@frappe.whitelist()
+def get_equation_names():
+	"""Names a custom figure's equation can use, for the help list in the settings."""
+	return [{"name": name, "label": _(label), "label_ar": label_ar} for name, (label, label_ar) in get_names().items()]
+
+
+@frappe.whitelist()
+def test_equation(company, equation, from_date, to_date):
+	"""Value of an equation for one period, with the inputs it used. Saves nothing."""
+	_check_permission(company)
+	if getdate(from_date) > getdate(to_date):
+		frappe.throw(_("From Date must be before To Date"))
+	try:
+		expression, used = parse(equation)
+	except EquationError as e:
+		frappe.throw(str(e), title=_("Equation"))
+
+	settings = get_settings(company)
+	annualize = bool(settings.get("annualize_ytd", 1))
+	current = flatten(get_inputs(company, from_date, to_date, settings))
+	# the dashboard's default comparison
+	previous = with_data(flatten(get_inputs(company, *comparison_period(from_date, to_date), settings)))
+	labels = get_names()
+	inputs = []
+	for name in sorted(used):
+		base = name.removeprefix(PREVIOUS)
+		label = _(labels[base][0])
+		inputs.append(
+			{
+				"name": name,
+				"label": label if base == name else _("{0} (same period last year)").format(label),
+				"value": evaluate(parse(name)[0], current, previous, annualize),
+			}
+		)
+	return {
+		"value": evaluate(expression, current, previous, annualize),
+		"inputs": inputs,
+		"currency": frappe.get_cached_value("Company", company, "default_currency"),
 	}
