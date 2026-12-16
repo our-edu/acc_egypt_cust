@@ -178,6 +178,7 @@ def flatten(inputs):
 	"""lines.get_inputs() result -> flat Inputs used by the formulas."""
 	x = Inputs({code: line.value for code, line in inputs.lines.items()})
 	x.update(inputs.totals)
+	x.update({i.code: i.value for i in inputs.get("custom_inputs") or []})
 	x["days"] = inputs.days
 	x["has_data"] = inputs.has_data
 	return x

@@ -26,17 +26,22 @@ class EquationError(ValueError):
 	pass
 
 
-def get_names():
+def get_names(settings=None):
 	"""name -> (label, label_ar) of everything an equation can use, without the prev_ variants."""
 	names = {d["code"]: (label, d["label_ar"]) for label, d in LINES.items()}
 	names.update(EQUATION_TOTALS)
 	names["days"] = ("Days in the period", "عدد أيام الفترة")
 	names["annual"] = ("Full-year factor (365 / days)", "معامل التحويل السنوي (365 ÷ الأيام)")
+	for row in (settings or {}).get("custom_inputs") or []:
+		names[row.code] = (row.input_name, row.input_name_ar or row.input_name)
 	return names
 
 
-def parse(equation):
-	"""Return (expression, names used). Raises EquationError with a message for the user."""
+def parse(equation, known=None, previous=True):
+	"""Return (expression, names used). Raises EquationError with a message for the user.
+
+	known: the names that can be used (get_names()), previous: whether their prev_ variants can be.
+	"""
 	text = " ".join((equation or "").translate(SYMBOLS).lower().split())
 	if not text:
 		raise EquationError(_("Enter an equation"))
@@ -47,17 +52,17 @@ def parse(equation):
 	except (SyntaxError, ValueError, RecursionError, MemoryError):
 		raise EquationError(_("The equation is not written correctly, check the operators and brackets")) from None
 	names = set()
-	_check(expression, names)
+	_check(expression, names, get_names() if known is None else known, previous)
 	return expression, names
 
 
-def _check(node, names):
+def _check(node, names, known, previous):
 	if isinstance(node, ast.Constant) and type(node.value) in (int, float):
 		return
 	if isinstance(node, ast.Name):
-		known = get_names()
 		if node.id not in known and not (
-			node.id.startswith(PREVIOUS)
+			previous
+			and node.id.startswith(PREVIOUS)
 			and node.id.removeprefix(PREVIOUS) in known
 			and node.id != PREVIOUS + "annual"
 		):
@@ -65,18 +70,18 @@ def _check(node, names):
 		names.add(node.id)
 		return
 	if isinstance(node, ast.BinOp) and type(node.op) in OPERATORS:
-		_check(node.left, names)
-		_check(node.right, names)
+		_check(node.left, names, known, previous)
+		_check(node.right, names, known, previous)
 		return
 	if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
-		_check(node.operand, names)
+		_check(node.operand, names, known, previous)
 		return
 	if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in FUNCTIONS:
 		_fn, least, most = FUNCTIONS[node.func.id]
 		if node.keywords or len(node.args) < least or (most and len(node.args) > most):
 			raise EquationError(_("Wrong number of values in {0}()").format(node.func.id))
 		for arg in node.args:
-			_check(arg, names)
+			_check(arg, names, known, previous)
 		return
 	raise EquationError(_("Only numbers, the listed names, + - * / ( ) and abs, min, max can be used"))
 

@@ -4,8 +4,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-from .custom import custom_code
+from .custom import apply_figures, custom_code
 from .definitions import RATIOS, SECTIONS, default_card
+from .inputs import apply_inputs
 
 
 def get_cards(settings=None):
@@ -37,12 +38,20 @@ def get_layout(settings=None):
 	}
 
 
+def apply_draft(settings, draft):
+	"""Custom inputs and figures of Customize mode that are not saved yet."""
+	apply_inputs(settings, draft.get("inputs"), draft.get("deleted_inputs"))
+	apply_figures(settings, draft.get("figures"), draft.get("deleted"))
+
+
 def apply_layout(settings, layout):
 	"""Put what the user arranged on the dashboard into a Financial KPI Settings document.
 
 	layout: cards (all card codes, in order), table (code -> shown), sections (section -> shown)
-	and targets (code -> {direction, target}, only the changed ones).
+	and targets (code -> {direction, target}, only the changed ones), and the
+	inputs and figures of apply_draft().
 	"""
+	apply_draft(settings, layout)
 	# every ratio needs a row: one without a row would fall back to its default card
 	settings.load_default_targets()
 	rows = {RATIOS[row.ratio]["code"]: row for row in settings.targets}

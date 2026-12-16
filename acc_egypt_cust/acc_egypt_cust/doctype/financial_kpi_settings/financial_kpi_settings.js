@@ -226,7 +226,7 @@ function show_equation_test(company, row) {
 			<p class="text-muted small">${__("Uses the saved Account Map. prev_ names use the same period last year here; the dashboard uses its selected comparison.")}</p>`;
 	}
 
-	frappe.call("acc_egypt_cust.financial_kpi.api.get_equation_names").then((r) => {
+	frappe.call("acc_egypt_cust.financial_kpi.api.get_equation_names", { company }).then((r) => {
 		const ar = (frappe.boot.lang || "").startsWith("ar");
 		const rows = r.message
 			.map((n) => `<tr><td><a data-name="${esc(n.name)}"><code>${esc(n.name)}</code></a></td><td>${esc(ar ? n.label_ar : n.label)}</td></tr>`)

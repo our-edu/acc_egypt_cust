@@ -73,6 +73,16 @@ const TOTALS = [
 	["balance_check", t("Balance Check (should be 0)", "فحص التوازن (يجب = صفر)")],
 ];
 
+const TARGET_DIRECTIONS = [
+	{ value: ">=", label: t("At least", "على الأقل") },
+	{ value: "<=", label: t("At most", "على الأكثر") },
+	{ value: "none", label: t("No target", "بدون مستهدف") },
+];
+
+{% include "acc_egypt_cust/acc_egypt_cust/page/financial_kpis/equation_editor.js" %}
+{% include "acc_egypt_cust/acc_egypt_cust/page/financial_kpis/input_builder.js" %}
+{% include "acc_egypt_cust/acc_egypt_cust/page/financial_kpis/figure_builder.js" %}
+
 class FinancialKPIs {
 	constructor(page, wrapper) {
 		this.page = page;
@@ -202,10 +212,11 @@ class FinancialKPIs {
 			return;
 		}
 		const args = { company, from_date, to_date, compare: this.fields.compare.get_value() || "last_year" };
+		if (this.draft) args.draft = JSON.stringify(this.draft);
 		const key = JSON.stringify(args);
 		this._last_key = key;
 		this.$body.html(`<div class="fkpi-loading text-muted">${t("Loading...", "جاري التحميل...")}</div>`);
-		frappe
+		return frappe
 			.call({ method: `${FKPI_API}.get_ratios`, args })
 			.then((r) => {
 				if (key !== this._last_key) return; // a newer request superseded this one
@@ -329,17 +340,17 @@ class FinancialKPIs {
 		return tiles || add ? `<div class="fkpi-tiles">${tiles}${add}</div>` : "";
 	}
 
-	render_tile(r) {
+	render_tile(r, editable = !!this.draft) {
 		if (!r) return "";
 		const name = esc(this.label(r));
-		const tools = this.draft
+		const tools = editable
 			? `<div class="fkpi-tools">
-				${this.render_tool("target", r.code, "✎", `${t("Edit target", "تعديل المستهدف")}: ${name}`)}
+				${this.render_edit(r, name)}
 				${this.render_tool("remove", r.code, "✕", `${t("Remove card", "إزالة البطاقة")}: ${name}`)}
 			</div>`
 			: "";
 		const prev = this.data.has_previous ? this.fmt(r.previous, r.fmt) : "—";
-		return `<div class="fkpi-tile ${r.status || ""}" data-goto="${r.code}" title="${esc(r.formula_ar)}" ${this.draft ? `tabindex="0"` : ""}>
+		return `<div class="fkpi-tile ${r.status || ""}" data-goto="${r.code}" title="${esc(r.formula_ar)}" ${editable ? `tabindex="0"` : ""}>
 			${tools}
 			<div class="fkpi-tile-label">${name}</div>
 			<div class="fkpi-tile-value">${this.fmt(r.current, r.fmt)}</div>
@@ -376,7 +387,7 @@ class FinancialKPIs {
 	render_row(r) {
 		const target = r.direction && r.target !== null ? `${r.direction === ">=" ? "≥" : "≤"} ${this.fmt(r.target, r.fmt)}` : "—";
 		const name = esc(this.label(r));
-		const edit = this.draft ? ` ${this.render_tool("target", r.code, "✎", `${t("Edit target", "تعديل المستهدف")}: ${name}`)}` : "";
+		const edit = this.draft ? ` ${this.render_edit(r, name)}` : "";
 		return `<tr class="fkpi-row ${r.show ? "" : "fkpi-off"}" data-code="${r.code}">
 				<td>${esc(this.label(r))}${r.annualized ? ` <span class="text-muted" title="${t("Annualized", "محسوبة سنويًا")}">↻</span>` : ""}
 					<div class="text-muted small">${esc(r.custom && r.label === r.label_ar ? "" : AR ? __(r.label) : r.label_ar)}</div></td>
@@ -400,6 +411,7 @@ class FinancialKPIs {
 		const badge = {
 			mapped: `<span class="indicator-pill green">${t("Mapped", "مربوط")}</span>`,
 			default: `<span class="indicator-pill blue">${t("Default", "افتراضي")}</span>`,
+			custom: `<span class="indicator-pill purple">${t("Custom", "مخصص")}</span>`,
 			unmapped: `<span class="indicator-pill orange">${t("Unmapped", "غير مربوط")}</span>`,
 		};
 		const lines = d.lines
@@ -513,6 +525,10 @@ class FinancialKPIs {
 			sections: { ...d.layout.sections },
 			table: Object.fromEntries(d.ratios.map((r) => [r.code, !!r.show])),
 			targets: {},
+			figures: {}, // new and changed custom figures
+			deleted: [],
+			inputs: {}, // new and changed custom inputs
+			deleted_inputs: [],
 		};
 		this.draft_start = JSON.stringify(this.draft);
 		// kept apart from this.data, which is replaced when the period changes while customizing
@@ -566,6 +582,13 @@ class FinancialKPIs {
 		)}</div>`;
 	}
 
+	// a custom figure opens in the builder, a built-in ratio only has a target to edit
+	render_edit(r, name) {
+		return r.custom
+			? this.render_tool("figure", r.code, "✎", `${t("Edit figure", "تعديل المؤشر")}: ${name}`)
+			: this.render_tool("target", r.code, "✎", `${t("Edit target", "تعديل المستهدف")}: ${name}`);
+	}
+
 	// title is already escaped
 	render_tool(action, code, icon, title) {
 		return `<button type="button" class="btn btn-xs btn-default" data-customize="${action}" data-code="${code}" title="${title}" aria-label="${title}">${icon}</button>`;
@@ -605,6 +628,7 @@ class FinancialKPIs {
 			const { customize, code } = e.currentTarget.dataset;
 			if (customize === "add") this.show_add_card();
 			if (customize === "target") this.show_target(code);
+			if (customize === "figure") new FigureBuilder(this, this.ratios[code]);
 			if (customize === "remove") {
 				this.draft.cards = this.draft.cards.filter((c) => c !== code);
 				this.refresh_parts();
@@ -642,6 +666,11 @@ class FinancialKPIs {
 			],
 			primary_action_label: t("Done", "تم"),
 			primary_action: () => d.hide(),
+			secondary_action_label: t("Create New Figure", "إنشاء مؤشر جديد"),
+			secondary_action: () => {
+				d.hide();
+				new FigureBuilder(this);
+			},
 		});
 		const $list = d.fields_dict.list.$wrapper;
 		const draw = () => {
@@ -671,6 +700,54 @@ class FinancialKPIs {
 		d.show();
 	}
 
+	get_accounts() {
+		const { company } = this.data;
+		if (!this._accounts || this._accounts.company !== company) {
+			this._accounts = { company, list: frappe.call(`${FKPI_API}.get_accounts`, { company }).then((r) => r.message) };
+		}
+		return this._accounts.list;
+	}
+
+	// An input can change any figure, so everything is calculated again with the draft
+	apply_input(code, input) {
+		this.draft.inputs[code] = input;
+		this.draft.deleted_inputs = this.draft.deleted_inputs.filter((c) => c !== code);
+		return this.load();
+	}
+
+	delete_input(code) {
+		delete this.draft.inputs[code];
+		this.draft.deleted_inputs.push(code);
+		return this.load();
+	}
+
+	// The builder is done: keep the figure in the draft, and show it until the next load
+	apply_figure(code, figure, row, target) {
+		const { draft, data } = this;
+		const index = data.ratios.findIndex((r) => r.code === code);
+		draft.figures[code] = figure;
+		draft.targets[code] = target;
+		if (index >= 0) {
+			data.ratios[index] = row;
+		} else {
+			data.ratios.push(row);
+			draft.table[code] = true;
+			draft.cards.push(code);
+		}
+		this.refresh_parts();
+	}
+
+	delete_figure(code) {
+		const { draft, data } = this;
+		if (!(code in draft.figures) || !code.startsWith("custom_new")) draft.deleted.push(code);
+		delete draft.figures[code];
+		delete draft.targets[code];
+		delete draft.table[code];
+		draft.cards = draft.cards.filter((c) => c !== code);
+		data.ratios = data.ratios.filter((r) => r.code !== code);
+		this.refresh_parts();
+	}
+
 	show_target(code) {
 		const r = this.ratios[code];
 		const scale = r.fmt === "percent" ? 100 : 1; // people type 30, not 0.3
@@ -680,11 +757,7 @@ class FinancialKPIs {
 			fields: [
 				{
 					fieldname: "direction", fieldtype: "Select", label: t("Good when it is", "جيد عندما يكون"), default: r.direction || "none",
-					options: [
-						{ value: ">=", label: t("At least", "على الأقل") },
-						{ value: "<=", label: t("At most", "على الأكثر") },
-						{ value: "none", label: t("No target", "بدون مستهدف") },
-					],
+					options: TARGET_DIRECTIONS,
 				},
 				{
 					fieldname: "target", fieldtype: "Float", precision: 2, depends_on: "eval:doc.direction !== 'none'",

@@ -20,7 +20,10 @@
   "targets_section",
   "targets",
   "custom_figures_section",
-  "custom_figures"
+  "custom_figures",
+  "custom_inputs_section",
+  "custom_inputs",
+  "custom_input_accounts"
  ],
  "fields": [
   {
@@ -122,11 +125,32 @@
    "fieldtype": "Table",
    "label": "Custom Figures",
    "options": "Financial KPI Custom Figure"
+  },
+  {
+   "fieldname": "custom_inputs_section",
+   "fieldtype": "Section Break",
+   "label": "Custom Inputs",
+   "description": "Managed on the Financial KPIs dashboard: Customize, then open a figure.",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "custom_inputs",
+   "fieldtype": "Table",
+   "label": "Custom Inputs",
+   "options": "Financial KPI Custom Input",
+   "read_only": 1
+  },
+  {
+   "fieldname": "custom_input_accounts",
+   "fieldtype": "Table",
+   "label": "Accounts of Custom Inputs",
+   "options": "Financial KPI Input Account",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-16 13:00:00.000000",
+ "modified": "2026-12-16 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Acc Egypt Cust",
  "name": "Financial KPI Settings",

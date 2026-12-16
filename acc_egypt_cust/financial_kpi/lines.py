@@ -15,6 +15,8 @@ from frappe.utils import date_diff, getdate
 
 from .balances import get_account_balances
 from .definitions import BALANCE_SHEET, LINES
+from .inputs import compute_custom_inputs
+from .ratios import Inputs
 
 CREDIT_NATURED = ("Liability", "Equity", "Income")
 
@@ -183,29 +185,32 @@ def get_inputs(company, from_date, to_date, settings=None, finance_book=None):
 	if abs(balance_diff) > 0.5:
 		warnings.append(_("Balance check: assets - liabilities - equity = {0}").format(frappe.format(balance_diff, "Currency")))
 
+	days = date_diff(engine.to_date, engine.from_date) + 1
+	totals = frappe._dict(
+		total_assets=total_assets,
+		total_liabilities=total_liabilities,
+		total_equity=total_equity,
+		gross_profit=gross_profit,
+		ebit=ebit,
+		ebitda=ebitda,
+		profit_before_tax=profit_before_tax,
+		net_income=net_income,
+		ledger_net_income=ledger_net_income,
+		operating_cash_flow=ocf,
+		capex=capex,
+		principal_repayments=principal,
+		free_cash_flow=None if ocf is None else ocf - capex,
+		balance_check=balance_diff,
+	)
 	return frappe._dict(
 		company=company,
 		from_date=str(engine.from_date),
 		to_date=str(engine.to_date),
-		days=date_diff(engine.to_date, engine.from_date) + 1,
+		days=days,
 		# False when nothing is posted up to to_date (period before the books start)
 		has_data=bool(engine.balances),
 		lines=lines,
-		totals=frappe._dict(
-			total_assets=total_assets,
-			total_liabilities=total_liabilities,
-			total_equity=total_equity,
-			gross_profit=gross_profit,
-			ebit=ebit,
-			ebitda=ebitda,
-			profit_before_tax=profit_before_tax,
-			net_income=net_income,
-			ledger_net_income=ledger_net_income,
-			operating_cash_flow=ocf,
-			capex=capex,
-			principal_repayments=principal,
-			free_cash_flow=None if ocf is None else ocf - capex,
-			balance_check=balance_diff,
-		),
+		totals=totals,
+		custom_inputs=compute_custom_inputs(engine, Inputs(v, **totals, days=days), engine.settings),
 		warnings=warnings,
 	)

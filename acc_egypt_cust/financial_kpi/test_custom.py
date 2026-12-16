@@ -4,10 +4,10 @@ import unittest
 
 import frappe
 
-from .custom import compute_custom_figures
+from .custom import apply_figures, compute_custom_figures, custom_code, equation_inputs
 from .definitions import EQUATION_TOTALS
 from .equation import EquationError, evaluate, get_names, parse
-from .layout import get_cards
+from .layout import apply_layout, get_cards
 from .ratios import Inputs, compute_ratios
 from .test_ratios import period
 
@@ -110,3 +110,47 @@ class TestCustomFigures(unittest.TestCase):
 		)
 		self.assertEqual(get_cards(settings)[:3], ["current_ratio", "quick_ratio", "custom_abc"])
 		self.assertNotIn("custom_off", get_cards(settings))
+
+
+class TestFigureBuilder(unittest.TestCase):
+	def setUp(self):
+		self.doc = frappe.new_doc("Financial KPI Settings", company="_Test")
+		self.doc.append("custom_figures", {"figure_name": "Old", "equation": "cash", "show": 1})
+		self.doc.custom_figures[0].name = "old"
+
+	def test_add_edit_and_delete(self):
+		new = {"figure_name": "New", "equation": "revenue", "format": "Amount", "group": "Other"}
+		apply_figures(self.doc, {"custom_new1": new, "custom_old": {**new, "figure_name": "Changed"}})
+		self.assertEqual([r.figure_name for r in self.doc.custom_figures], ["Changed", "New"])
+		self.assertEqual([custom_code(r) for r in self.doc.custom_figures], ["custom_old", "custom_new1"])
+		apply_figures(self.doc, deleted=["custom_old"])
+		self.assertEqual([r.figure_name for r in self.doc.custom_figures], ["New"])
+
+	def test_new_figure_takes_part_in_the_layout(self):
+		apply_layout(
+			self.doc,
+			{
+				"figures": {"custom_new1": {"figure_name": "New", "equation": "revenue"}},
+				"cards": ["custom_new1", "dso"],
+				"targets": {"custom_new1": {"direction": ">=", "target": 5}},
+			},
+		)
+		row = self.doc.custom_figures[1]
+		self.assertEqual((row.show_card, row.card_order, row.target, row.show), (1, 1, 5, 1))
+
+	def test_only_builder_fields_and_codes(self):
+		apply_figures(self.doc, {"custom_old": {"figure_name": "X", "equation": "cash", "parent": "Other", "show": 0}})
+		self.assertEqual((self.doc.custom_figures[0].show, self.doc.custom_figures[0].parent), (1, self.doc.name))
+		with self.assertRaises(frappe.ValidationError):
+			apply_figures(self.doc, {"custom_gone": {"figure_name": "X", "equation": "cash"}})
+
+	def test_preview_matches_the_dashboard(self):
+		from .api import preview_figure
+
+		inputs = equation_inputs(period(0, days=181), period(1), period(1, has_data=False), {"annualize_ytd": 1})
+		self.assertIsNone(inputs["before_previous"])
+		fig = figure(equation="net_income * annual / total_assets - prev_cash * 0")
+		row = preview_figure("custom_new1", frappe.as_json(fig), frappe.as_json(inputs))["row"]
+		saved = compute_custom_figures(period(0, days=181), period(1), frappe._dict(custom_figures=[fig]))[0]
+		self.assertEqual((row["current"], row["previous"]), (saved["current"], saved["previous"]))
+		self.assertIn("revenu", preview_figure("custom_new1", '{"equation": "revenu"}', "{}")["error"])
