@@ -79,6 +79,7 @@ DEFAULT_CARDS = (
 
 # dashboard section -> Financial KPI Settings check field
 SECTIONS = {
+	"trend": "show_trend_chart",
 	"margins": "show_margins_chart",
 	"liquidity": "show_liquidity_chart",
 	"cycle": "show_cycle_chart",

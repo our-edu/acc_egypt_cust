@@ -39,11 +39,13 @@ LINE_BY_CODE = {d["code"]: {**d, "label": label} for label, d in LINES.items()}
 
 
 class LineEngine:
-	def __init__(self, company, from_date, to_date, settings=None, finance_book=None):
+	def __init__(self, company, from_date, to_date, settings=None, finance_book=None, balances=None):
 		self.company = company
 		self.from_date, self.to_date = getdate(from_date), getdate(to_date)
 		self.settings = settings if settings is not None else get_settings(company)
-		self.balances = get_account_balances(company, from_date, to_date, finance_book)
+		self.balances = (
+			balances if balances is not None else get_account_balances(company, from_date, to_date, finance_book)
+		)
 		self.accounts = frappe.get_all(
 			"Account",
 			filters={"company": company},
@@ -137,6 +139,20 @@ def get_settings(company):
 	return frappe.get_doc("Financial KPI Settings", name) if name else frappe._dict(account_map=[], targets=[])
 
 
+def profit_totals(v):
+	"""Profit figures from the values of the income and expense lines."""
+	gross_profit = v["revenue"] - v["cogs"]
+	ebit = gross_profit - v["opex"]
+	profit_before_tax = ebit - v["interest"] + v["other_income"]
+	return {
+		"gross_profit": gross_profit,
+		"ebit": ebit,
+		"ebitda": ebit + v["depreciation"],
+		"profit_before_tax": profit_before_tax,
+		"net_income": profit_before_tax - v["income_tax"],
+	}
+
+
 def get_inputs(company, from_date, to_date, settings=None, finance_book=None):
 	"""All ratio inputs for one period: mapped lines + totals + derived figures."""
 	engine = LineEngine(company, from_date, to_date, settings, finance_book)
@@ -150,11 +166,8 @@ def get_inputs(company, from_date, to_date, settings=None, finance_book=None):
 	unclosed_profit = engine.root_total("Income", "closing") - engine.root_total("Expense", "closing")
 	total_equity = engine.root_total("Equity", "closing") + unclosed_profit
 
-	gross_profit = v["revenue"] - v["cogs"]
-	ebit = gross_profit - v["opex"]
-	ebitda = ebit + v["depreciation"]
-	profit_before_tax = ebit - v["interest"] + v["other_income"]
-	net_income = profit_before_tax - v["income_tax"]
+	profit = profit_totals(v)
+	net_income = profit["net_income"]
 	ledger_net_income = engine.root_total("Income", "movement") - engine.root_total("Expense", "movement")
 
 	# Indirect-method cash flow from changes in the mapped lines.
@@ -190,11 +203,7 @@ def get_inputs(company, from_date, to_date, settings=None, finance_book=None):
 		total_assets=total_assets,
 		total_liabilities=total_liabilities,
 		total_equity=total_equity,
-		gross_profit=gross_profit,
-		ebit=ebit,
-		ebitda=ebitda,
-		profit_before_tax=profit_before_tax,
-		net_income=net_income,
+		**profit,
 		ledger_net_income=ledger_net_income,
 		operating_cash_flow=ocf,
 		capex=capex,

@@ -9,6 +9,7 @@ from .inputs import ACCOUNTS, EQUATION, InputError, check_input, input_accounts
 from .layout import apply_draft, apply_layout, get_layout
 from .lines import get_inputs, get_settings
 from .ratios import Inputs, compute_ratios, flatten
+from .trend import get_monthly_trend
 
 COMPARE_MODES = ("last_year", "previous_period")
 
@@ -96,6 +97,13 @@ def get_ratios(company, from_date, to_date, compare="last_year", draft=None):
 		"equation_names": _equation_names(settings),
 		"equation_inputs": equation_inputs(periods[0], periods[1], periods[3], settings),
 	}
+
+
+@frappe.whitelist()
+def get_trend(company, to_date):
+	"""Revenue and net income of the 12 months up to to_date."""
+	_check_permission(company)
+	return get_monthly_trend(company, to_date, get_settings(company))
 
 
 @frappe.whitelist(methods=["POST"])

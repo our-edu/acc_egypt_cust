@@ -99,6 +99,10 @@ details > summary.fkpi-card-title {
 details[open] > summary.fkpi-card-title {
 	margin-bottom: 8px;
 }
+/* frappe charts places legends and minus signs for left-to-right text only */
+.fkpi-card svg.frappe-chart {
+	direction: ltr;
+}
 .fkpi-empty {
 	padding: 60px 0;
 	text-align: center;

@@ -10,6 +10,7 @@
   "account_map_section",
   "account_map",
   "layout_section",
+  "show_trend_chart",
   "show_margins_chart",
   "show_liquidity_chart",
   "column_break_layout",
@@ -63,6 +64,12 @@
    "fieldtype": "Section Break",
    "label": "Dashboard Sections",
    "description": "Choose what the dashboard shows for this company. Cards and table rows are chosen in the table below."
+  },
+  {
+   "fieldname": "show_trend_chart",
+   "fieldtype": "Check",
+   "label": "Show Monthly Trend Chart",
+   "default": "1"
   },
   {
    "fieldname": "show_margins_chart",
@@ -150,7 +157,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-16 14:00:00.000000",
+ "modified": "2026-12-16 14:17:33.621425",
  "modified_by": "Administrator",
  "module": "Acc Egypt Cust",
  "name": "Financial KPI Settings",

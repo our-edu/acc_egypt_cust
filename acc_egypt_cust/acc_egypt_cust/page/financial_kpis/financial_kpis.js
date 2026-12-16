@@ -58,6 +58,8 @@ const CHARTS = [
 	},
 ];
 
+const TREND_TITLE = t("Revenue and Net Income by Month", "الإيرادات وصافي الربح شهرياً");
+
 const TOTALS = [
 	["total_assets", t("Total Assets", "إجمالي الأصول")],
 	["total_liabilities", t("Total Liabilities", "إجمالي الالتزامات")],
@@ -215,6 +217,7 @@ class FinancialKPIs {
 		if (this.draft) args.draft = JSON.stringify(this.draft);
 		const key = JSON.stringify(args);
 		this._last_key = key;
+		this.trend = null;
 		this.$body.html(`<div class="fkpi-loading text-muted">${t("Loading...", "جاري التحميل...")}</div>`);
 		return frappe
 			.call({ method: `${FKPI_API}.get_ratios`, args })
@@ -281,12 +284,16 @@ class FinancialKPIs {
 			${this.render_warnings()}
 			${editing ? this.render_customize_hint() : ""}
 			${part("cards", this.render_cards())}
+			${section("trend", TREND_TITLE, `${editing ? "" : `<div class="fkpi-card-title">${esc(TREND_TITLE)}</div>`}<div class="fkpi-trend"></div>`)}
 			${charts ? `<div class="fkpi-charts">${charts}</div>` : ""}
 			${part("table", this.render_table())}
 			${section("inputs", t("Inputs", "المدخلات"), this.render_inputs())}`);
 		this.make_sortable();
 		// charts need the container laid out to measure their width
-		setTimeout(() => this.render_charts(), 0);
+		setTimeout(() => {
+			this.render_charts();
+			this.render_trend();
+		}, 0);
 	}
 
 	// What to show: the draft while customizing, the saved layout otherwise
@@ -465,6 +472,54 @@ class FinancialKPIs {
 				})
 			);
 		});
+	}
+
+	// Loaded apart from the ratios so they do not wait for it, and only when the chart is shown.
+	// this.trend keeps the request until the next load(), as customizing redraws the dashboard.
+	render_trend() {
+		const el = this.$body.find(".fkpi-trend")[0];
+		if (!el) return;
+		const message = (text, cls = "text-muted") => $(el).html(`<div class="${cls} fkpi-empty">${text}</div>`);
+		message(t("Loading...", "جاري التحميل..."));
+		this.trend ||= frappe.call({
+			method: `${FKPI_API}.get_trend`,
+			args: { company: this.data.company, to_date: this.data.periods.current[1] },
+		});
+		const request = this.trend;
+		// the dashboard was reloaded or redrawn in the meantime
+		const outdated = () => request !== this.trend || !el.isConnected;
+		request.then(
+			(r) => {
+				if (outdated()) return;
+				if (r.message.has_data) this.draw_trend(el, r.message);
+				else message(t("No data", "لا توجد بيانات"));
+			},
+			() => outdated() || message(t("Could not load the chart.", "تعذّر تحميل الرسم البياني."), "text-danger")
+		);
+	}
+
+	draw_trend(el, { from_date, to_date, months }) {
+		// without the year, which is in the dates above the chart: long labels are cut off
+		const month = new Intl.DateTimeFormat(AR ? "ar" : "en", { month: "short" });
+		const name = (m) => month.format(new Date(`${m}-01T00:00:00`));
+		$(el).html(`<div class="text-muted small">${this.period_label([from_date, to_date])}</div><div></div>`);
+		this.charts.push(
+			new frappe.Chart(el.lastElementChild, {
+				type: "axis-mixed",
+				height: 260,
+				data: {
+					labels: months.map((m) => name(m.month)),
+					datasets: [
+						{ name: t("Revenue", "الإيرادات"), chartType: "bar", values: months.map((m) => flt(m.revenue, 2)) },
+						{ name: t("Net Income", "صافي الربح"), chartType: "line", values: months.map((m) => flt(m.net_income, 2)) },
+					],
+				},
+				colors: ["#0E5E6F", "#E08E2B"],
+				barOptions: { spaceRatio: 0.5 },
+				axisOptions: { xIsSeries: 0, shortenYAxisNumbers: 1, seriesLabelSpaceRatio: 1.4 },
+				tooltipOptions: { formatTooltipY: (v) => format_currency(v, this.data.currency, 0) },
+			})
+		);
 	}
 
 	// Delegated, so it is bound once and survives every render
