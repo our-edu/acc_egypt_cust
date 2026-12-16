@@ -1,0 +1,147 @@
+.fkpi {
+	--fkpi-accent: #0e5e6f;
+	padding: 4px 0 32px;
+}
+.fkpi-loading {
+	padding: 48px 0;
+	text-align: center;
+}
+.fkpi-header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 12px;
+	font-size: var(--text-md);
+}
+.fkpi .alert {
+	margin-bottom: 8px;
+	padding: 8px 12px;
+}
+
+/* tiles: 4 x 3 like the workbook's dashboard sheet */
+.fkpi-tiles {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.fkpi-tile {
+	background: var(--card-bg);
+	border: 1px solid var(--border-color);
+	border-inline-start: 4px solid var(--gray-400);
+	border-radius: var(--border-radius-md);
+	padding: 12px 14px;
+	cursor: pointer;
+	min-width: 0;
+}
+.fkpi-tile.good {
+	border-inline-start-color: var(--green-500);
+}
+.fkpi-tile.warning {
+	border-inline-start-color: var(--orange-500);
+}
+.fkpi-tile:hover {
+	box-shadow: var(--shadow-sm);
+}
+.fkpi-tile-label {
+	color: var(--text-muted);
+	font-size: var(--text-sm);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.fkpi-tile-value {
+	font-size: 1.6rem;
+	font-weight: 600;
+	color: var(--text-color);
+	margin: 4px 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.fkpi-tile-prev {
+	color: var(--text-muted);
+	font-size: var(--text-xs);
+}
+.fkpi-tile-status {
+	margin-top: 6px;
+	min-height: 20px;
+}
+
+/* charts: 2 x 2 */
+.fkpi-charts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.fkpi-card {
+	background: var(--card-bg);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	padding: 12px 14px;
+	margin-bottom: 16px;
+	min-width: 0;
+}
+.fkpi-charts .fkpi-card {
+	margin-bottom: 0;
+}
+.fkpi-card-title {
+	font-weight: 600;
+	margin-bottom: 8px;
+	cursor: default;
+}
+details > summary.fkpi-card-title {
+	cursor: pointer;
+	margin-bottom: 0;
+}
+details[open] > summary.fkpi-card-title {
+	margin-bottom: 8px;
+}
+.fkpi-empty {
+	padding: 60px 0;
+	text-align: center;
+}
+
+/* ratio table */
+.fkpi-table-wrap {
+	overflow-x: auto;
+}
+.fkpi-table {
+	margin-bottom: 8px;
+}
+.fkpi-table td,
+.fkpi-table th {
+	vertical-align: middle;
+	white-space: nowrap;
+}
+.fkpi-table .fkpi-group td {
+	background: var(--subtle-fg);
+	font-weight: 600;
+	color: var(--fkpi-accent);
+}
+.fkpi-row {
+	cursor: pointer;
+}
+.fkpi-row:hover td {
+	background: var(--subtle-accent);
+}
+.fkpi-detail td {
+	white-space: normal;
+	background: var(--subtle-accent);
+	font-size: var(--text-sm);
+}
+.fkpi-flash td {
+	background: var(--yellow-highlight-color, #fff7d6) !important;
+	transition: background 0.3s;
+}
+
+@media (max-width: 991px) {
+	.fkpi-tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.fkpi-charts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

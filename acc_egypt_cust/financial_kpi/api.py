@@ -8,6 +8,15 @@ from .ratios import compute_ratios, flatten
 COMPARE_MODES = ("last_year", "previous_period")
 
 
+def _net_included_accounts(signed_accounts):
+	"""Accounts that count in a line after -1 exclusions cancel their +1 group row,
+	so a General Ledger on them adds up to the line's value."""
+	net = {}
+	for name, sign in signed_accounts:
+		net[name] = net.get(name, 0) + sign
+	return [name for name, sign in net.items() if sign > 0]
+
+
 def comparison_period(from_date, to_date, compare="last_year"):
 	"""The period the current one is compared with: same dates a year earlier,
 	or the period of the same length just before it."""
@@ -35,15 +44,34 @@ def get_ratios(company, from_date, to_date, compare="last_year"):
 	previous = get_inputs(company, prev_from, prev_to, settings)
 	before_previous = get_inputs(company, before_from, before_to, settings)
 
+	has_previous = previous.has_data
+	lines = [
+		{
+			"code": code,
+			"label": _(line.label),
+			"label_ar": line.label_ar,
+			"kind": line.kind,
+			"source": line.source,
+			"current": line.value,
+			"previous": previous.lines[code].value if has_previous else None,
+			"accounts": _net_included_accounts(line.accounts),
+		}
+		for code, line in current.lines.items()
+	]
+
 	return {
 		"company": company,
+		"currency": frappe.get_cached_value("Company", company, "default_currency"),
 		"periods": {
 			"current": [current.from_date, current.to_date],
 			"previous": [previous.from_date, previous.to_date],
 		},
+		"has_previous": has_previous,
 		"ratios": compute_ratios(flatten(current), flatten(previous), settings, flatten(before_previous)),
-		"inputs": {"current": flatten(current), "previous": flatten(previous)},
+		"lines": lines,
+		"totals": {"current": current.totals, "previous": previous.totals if has_previous else None},
 		"warnings": current.warnings,
+		"settings_exists": bool(frappe.db.exists("Financial KPI Settings", {"company": company})),
 	}
 
 
