@@ -3,8 +3,10 @@
 
 """Tax paid on purchase invoices, one row per invoice, tax account and tax rate.
 
-Only submitted invoices are listed unless the Status filter says otherwise; any other status
-also shows a Status column. "All" includes drafts and cancelled invoices, in the totals too.
+Only submitted invoices are listed unless the Status filter says otherwise. Status is a state of
+the active Purchase Invoice workflow, or a document status (Draft, Submitted, Cancelled).
+A Status column is shown for anything other than submitted invoices. "All" includes drafts and
+cancelled invoices, in the totals too.
 
 Amounts are in company currency and come from the invoice's Item Wise Tax Details, so an
 invoice mixing rates is split correctly. Returns are negative.
@@ -16,7 +18,8 @@ account whatever its type; deducted taxes then show as negative.
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.model.workflow import get_workflow_name
+from frappe.utils import cint, flt, getdate
 
 CURRENCY = "Company:company:default_currency"
 
@@ -29,18 +32,17 @@ def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	validate_filters(filters)
 
-	data = get_data(filters)
+	workflow = get_workflow()
+	docstatuses = get_docstatuses(filters, workflow)
+
+	data = get_data(filters, workflow, docstatuses)
 	if data:
 		data.append(get_total_row(data, filters))
 
-	return get_columns(filters), data
+	return get_columns(show_status=docstatuses != {1}), data
 
 
 def validate_filters(filters):
-	filters.status = filters.status or DEFAULT_STATUS
-	if filters.status != ALL_STATUSES and filters.status not in DOCSTATUS:
-		frappe.throw(_("Invalid Status: {0}").format(filters.status))
-
 	for fieldname, label in (
 		("company", _("Company")),
 		("from_date", _("From Date")),
@@ -53,7 +55,37 @@ def validate_filters(filters):
 		frappe.throw(_("From Date cannot be after To Date"))
 
 
-def get_columns(filters):
+def get_workflow():
+	"""State field and {state: document statuses} of the active Purchase Invoice workflow, if any."""
+	workflow = frappe._dict(state_field=None, states={})
+
+	name = get_workflow_name("Purchase Invoice")
+	if not name:
+		return workflow
+
+	doc = frappe.get_cached_doc("Workflow", name)
+	if not frappe.db.has_column("Purchase Invoice", doc.workflow_state_field):
+		return workflow
+
+	workflow.state_field = doc.workflow_state_field
+	for row in doc.states:
+		workflow.states.setdefault(row.state, set()).add(cint(row.doc_status))
+	return workflow
+
+
+def get_docstatuses(filters, workflow):
+	"""Document statuses covered by the Status filter. Workflow states win over document statuses."""
+	status = filters.status or DEFAULT_STATUS
+	if status == ALL_STATUSES:
+		return set(DOCSTATUS.values())
+	if status in workflow.states:
+		return workflow.states[status]
+	if status in DOCSTATUS:
+		return {DOCSTATUS[status]}
+	frappe.throw(_("Invalid Status: {0}").format(status))
+
+
+def get_columns(show_status=False):
 	def column(label, fieldname, fieldtype, width, options=None):
 		return {
 			"label": label,
@@ -77,21 +109,24 @@ def get_columns(filters):
 		column(_("Title"), "title", "Data", 280),
 	]
 
-	if filters.status != DEFAULT_STATUS:
+	if show_status:
 		columns.insert(1, column(_("Status"), "status", "Data", 100))
 
 	return columns
 
 
-def get_data(filters):
+def get_data(filters, workflow, docstatuses):
 	conditions = [
+		"pi.docstatus IN %(docstatuses)s",
 		"pi.company = %(company)s",
 		"pi.posting_date BETWEEN %(from_date)s AND %(to_date)s",
 	]
 
-	if filters.status != ALL_STATUSES:
-		conditions.append("pi.docstatus = %(docstatus)s")
-		filters.docstatus = DOCSTATUS[filters.status]
+	filters.docstatuses = tuple(docstatuses)
+
+	state_column = f"pi.`{workflow.state_field}`" if workflow.state_field else "NULL"
+	if filters.status in workflow.states:
+		conditions.append(f"{state_column} = %(status)s")
 
 	if filters.tax_account:
 		conditions.append("tax.account_head = %(tax_account)s")
@@ -115,6 +150,7 @@ def get_data(filters):
 		SELECT
 			pi.name AS purchase_invoice,
 			pi.docstatus,
+			{state_column} AS workflow_state,
 			pi.posting_date,
 			pi.bill_no,
 			pi.bill_date,
@@ -150,7 +186,11 @@ def get_data(filters):
 
 	status_labels = {docstatus: _(status) for status, docstatus in DOCSTATUS.items()}
 	for row in data:
-		row.status = status_labels[row.docstatus]
+		# A state left behind by a change made outside the workflow does not describe the invoice
+		if row.docstatus in workflow.states.get(row.workflow_state, ()):
+			row.status = _(row.workflow_state)
+		else:
+			row.status = status_labels[row.docstatus]
 		row.company = filters.company
 		row.amount = flt(row.amount, 2)
 		row.total_taxes = flt(row.total_taxes, 2)

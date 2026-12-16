@@ -1,6 +1,27 @@
 // Copyright (c) 2026, Custom
 // License: GNU General Public License v3. See license.txt
 
+// Statuses come from the active Purchase Invoice workflow, whose definition is loaded with the
+// doctype before this script runs. Without a workflow the document statuses are offered.
+function get_tax_report_statuses() {
+	const doctype = "Purchase Invoice";
+	let states = [];
+	if (frappe.get_meta(doctype) && frappe.workflow.get_state_fieldname(doctype)) {
+		states = frappe.workflow.workflows[doctype].states || [];
+	}
+	if (!states.length) {
+		return { options: ["All", "Draft", "Submitted", "Cancelled"], default: "Submitted" };
+	}
+
+	const unique = (rows) => [...new Set(rows.map((row) => row.state))];
+	const submitted = unique(states.filter((row) => cint(row.doc_status) === 1));
+	// The default must cover every submitted invoice, so it is a workflow state only if there is just one
+	if (submitted.length === 1) {
+		return { options: ["All", ...unique(states)], default: submitted[0] };
+	}
+	return { options: [...new Set(["All", "Submitted", ...unique(states)])], default: "Submitted" };
+}
+
 frappe.query_reports["Tax Report"] = {
 	filters: [
 		{
@@ -55,8 +76,8 @@ frappe.query_reports["Tax Report"] = {
 			fieldname: "status",
 			label: __("Status"),
 			fieldtype: "Select",
-			options: ["All", "Draft", "Submitted", "Cancelled"],
-			default: "Submitted",
+			options: get_tax_report_statuses().options,
+			default: get_tax_report_statuses().default,
 		},
 	],
 
