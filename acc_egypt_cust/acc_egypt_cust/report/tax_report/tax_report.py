@@ -1,7 +1,10 @@
 # Copyright (c) 2026, Custom
 # License: GNU General Public License v3. See license.txt
 
-"""Tax paid on submitted purchase invoices, one row per invoice, tax account and tax rate.
+"""Tax paid on purchase invoices, one row per invoice, tax account and tax rate.
+
+Only submitted invoices are listed unless the Status filter says otherwise; any other status
+also shows a Status column. "All" includes drafts and cancelled invoices, in the totals too.
 
 Amounts are in company currency and come from the invoice's Item Wise Tax Details, so an
 invoice mixing rates is split correctly. Returns are negative.
@@ -17,6 +20,10 @@ from frappe.utils import flt, getdate
 
 CURRENCY = "Company:company:default_currency"
 
+DOCSTATUS = {"Draft": 0, "Submitted": 1, "Cancelled": 2}
+DEFAULT_STATUS = "Submitted"
+ALL_STATUSES = "All"
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -26,10 +33,14 @@ def execute(filters=None):
 	if data:
 		data.append(get_total_row(data, filters))
 
-	return get_columns(), data
+	return get_columns(filters), data
 
 
 def validate_filters(filters):
+	filters.status = filters.status or DEFAULT_STATUS
+	if filters.status != ALL_STATUSES and filters.status not in DOCSTATUS:
+		frappe.throw(_("Invalid Status: {0}").format(filters.status))
+
 	for fieldname, label in (
 		("company", _("Company")),
 		("from_date", _("From Date")),
@@ -42,7 +53,7 @@ def validate_filters(filters):
 		frappe.throw(_("From Date cannot be after To Date"))
 
 
-def get_columns():
+def get_columns(filters):
 	def column(label, fieldname, fieldtype, width, options=None):
 		return {
 			"label": label,
@@ -52,7 +63,7 @@ def get_columns():
 			"options": options,
 		}
 
-	return [
+	columns = [
 		column(_("Purchase Invoice"), "purchase_invoice", "Link", 180, "Purchase Invoice"),
 		column(_("Posting Date"), "posting_date", "Date", 110),
 		column(_("Supplier Invoice No"), "bill_no", "Data", 150),
@@ -66,13 +77,21 @@ def get_columns():
 		column(_("Title"), "title", "Data", 280),
 	]
 
+	if filters.status != DEFAULT_STATUS:
+		columns.insert(1, column(_("Status"), "status", "Data", 100))
+
+	return columns
+
 
 def get_data(filters):
 	conditions = [
-		"pi.docstatus = 1",
 		"pi.company = %(company)s",
 		"pi.posting_date BETWEEN %(from_date)s AND %(to_date)s",
 	]
+
+	if filters.status != ALL_STATUSES:
+		conditions.append("pi.docstatus = %(docstatus)s")
+		filters.docstatus = DOCSTATUS[filters.status]
 
 	if filters.tax_account:
 		conditions.append("tax.account_head = %(tax_account)s")
@@ -95,6 +114,7 @@ def get_data(filters):
 		f"""
 		SELECT
 			pi.name AS purchase_invoice,
+			pi.docstatus,
 			pi.posting_date,
 			pi.bill_no,
 			pi.bill_date,
@@ -128,7 +148,9 @@ def get_data(filters):
 		as_dict=True,
 	)
 
+	status_labels = {docstatus: _(status) for status, docstatus in DOCSTATUS.items()}
 	for row in data:
+		row.status = status_labels[row.docstatus]
 		row.company = filters.company
 		row.amount = flt(row.amount, 2)
 		row.total_taxes = flt(row.total_taxes, 2)

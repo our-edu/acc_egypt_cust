@@ -51,6 +51,13 @@ frappe.query_reports["Tax Report"] = {
 			fieldtype: "Select",
 			options: ["", "Invoice", "Return"],
 		},
+		{
+			fieldname: "status",
+			label: __("Status"),
+			fieldtype: "Select",
+			options: ["All", "Draft", "Submitted", "Cancelled"],
+			default: "Submitted",
+		},
 	],
 
 	formatter(value, row, column, data, default_formatter) {
