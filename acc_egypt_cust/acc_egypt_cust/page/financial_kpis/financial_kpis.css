@@ -137,6 +137,66 @@ details[open] > summary.fkpi-card-title {
 	transition: background 0.3s;
 }
 
+/* customize mode */
+.fkpi-editing .fkpi-tile {
+	position: relative;
+	cursor: grab;
+}
+.fkpi-editing .fkpi-tile-label {
+	padding-inline-end: 60px;
+}
+.fkpi-tools {
+	position: absolute;
+	top: 8px;
+	inset-inline-end: 8px;
+	display: flex;
+	gap: 4px;
+}
+.fkpi-add {
+	min-height: 110px;
+	background: none;
+	border: 1px dashed var(--gray-500);
+	border-radius: var(--border-radius-md);
+	color: var(--text-muted);
+}
+.fkpi-add:hover {
+	color: var(--text-color);
+	border-color: var(--fkpi-accent);
+}
+.fkpi-section-head {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 8px;
+}
+.fkpi-switch {
+	margin: 0;
+	font-weight: normal;
+	cursor: pointer;
+}
+.fkpi-off .fkpi-section-body,
+.fkpi-row.fkpi-off td:not(:last-child) {
+	opacity: 0.4;
+}
+.fkpi-pick-list {
+	max-height: 50vh;
+	overflow-y: auto;
+}
+.fkpi-pick {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	padding: 8px;
+	background: none;
+	border: 0;
+	border-bottom: 1px solid var(--border-color);
+	text-align: start;
+	color: var(--text-color);
+}
+.fkpi-pick:hover {
+	background: var(--subtle-accent);
+}
+
 @media (max-width: 991px) {
 	.fkpi-tiles {
 		grid-template-columns: repeat(2, minmax(0, 1fr));

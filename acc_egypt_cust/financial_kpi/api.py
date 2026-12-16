@@ -4,7 +4,7 @@ from frappe.utils import add_days, add_years, date_diff, getdate
 
 from .custom import compute_custom_figures, with_data
 from .equation import PREVIOUS, EquationError, evaluate, get_names, parse
-from .layout import get_layout
+from .layout import apply_layout, get_layout
 from .lines import get_inputs, get_settings
 from .ratios import compute_ratios, flatten
 
@@ -77,7 +77,24 @@ def get_ratios(company, from_date, to_date, compare="last_year"):
 		"warnings": current.warnings,
 		"layout": get_layout(settings),
 		"settings_exists": bool(frappe.db.exists("Financial KPI Settings", {"company": company})),
+		"settings_modified": str(settings.get("modified") or ""),
 	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_layout(company, layout, modified=None):
+	"""Save the dashboard's Customize mode. modified: settings_modified of the data it started from."""
+	_check_permission(company)
+	settings = get_settings(company)
+	if str(settings.get("modified") or "") != (modified or ""):
+		frappe.throw(
+			_("Someone else changed the dashboard settings in the meantime. Cancel and customize again."),
+			title=_("Not Saved"),
+		)
+	if not settings.get("name"):
+		settings = frappe.new_doc("Financial KPI Settings", company=company)
+	apply_layout(settings, frappe._dict(frappe.parse_json(layout)))
+	settings.save()
 
 
 def _check_permission(company):

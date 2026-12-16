@@ -5,7 +5,7 @@ import unittest
 import frappe
 
 from .definitions import DEFAULT_CARDS, RATIOS, SECTIONS
-from .layout import get_cards, get_layout
+from .layout import apply_layout, get_cards, get_layout
 
 DEFAULT_CODES = [RATIOS[label]["code"] for label in DEFAULT_CARDS]
 
@@ -44,3 +44,45 @@ class TestLayout(unittest.TestCase):
 		meta = frappe.get_meta("Financial KPI Settings")
 		for field in SECTIONS.values():
 			self.assertTrue(meta.has_field(field), field)
+
+
+class TestApplyLayout(unittest.TestCase):
+	def setUp(self):
+		self.doc = frappe.new_doc("Financial KPI Settings", company="_Test")
+		self.doc.append("custom_figures", {"figure_name": "Mine", "equation": "cash", "show": 1, "show_card": 1})
+		self.doc.custom_figures[0].name = "mine"
+
+	def apply(self, **layout):
+		apply_layout(self.doc, layout)
+		return {RATIOS[row.ratio]["code"]: row for row in self.doc.targets}
+
+	def test_cards_are_saved_in_order(self):
+		cards = ["cash_ratio", "custom_mine", "dso"]
+		self.assertEqual(len(self.apply(cards=cards)), len(RATIOS))
+		self.assertEqual(get_cards(self.doc), cards)
+		self.apply(cards=cards[::-1])
+		self.assertEqual(get_cards(self.doc), cards[::-1])
+
+	def test_no_cards(self):
+		self.apply(cards=[])
+		self.assertEqual(get_cards(self.doc), [])
+
+	def test_table_and_sections(self):
+		rows = self.apply(table={"dso": False, "custom_mine": False}, sections={"inputs": False})
+		self.assertEqual((rows["dso"].show, rows["dio"].show, self.doc.custom_figures[0].show), (0, 1, 0))
+		self.assertFalse(get_layout(self.doc)["sections"]["inputs"])
+		self.assertTrue(get_layout(self.doc)["sections"]["cycle"])
+
+	def test_targets(self):
+		rows = self.apply(
+			targets={"gross_margin": {"direction": ">=", "target": 0.4}, "dso": {"direction": "", "target": None}}
+		)
+		self.assertEqual((rows["gross_margin"].target, rows["gross_margin"].direction), (0.4, ">="))
+		self.assertEqual(rows["dso"].direction, "")
+		self.assertEqual(rows["dio"].target, 75)
+
+	def test_rejects_unknown_values(self):
+		with self.assertRaises(frappe.ValidationError):
+			self.apply(cards=["custom_deleted"])
+		with self.assertRaises(frappe.ValidationError):
+			self.apply(targets={"dso": {"direction": "=="}})
