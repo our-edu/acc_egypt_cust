@@ -75,11 +75,27 @@ frappe.query_reports["Tax Report"] = {
 		{
 			fieldname: "status",
 			label: __("Status"),
-			fieldtype: "Select",
-			options: get_tax_report_statuses().options,
-			default: get_tax_report_statuses().default,
+			fieldtype: "MultiSelectList",
+			options: get_tax_report_statuses().options.map((status) => ({
+				value: status,
+				label: __(status),
+				description: "",
+			})),
+			// Shown when nothing is selected: the report then lists submitted invoices
+			placeholder: __("Submitted"),
 		},
 	],
+
+	// A MultiSelectList ignores "default", so the default status is selected here, unless the
+	// report was opened with a status. Options are loaded first for the translated labels.
+	async onload(report) {
+		const status = report.get_filter("status");
+		await status.set_options();
+		const selected = status.get_value();
+		await status.set_value(selected.length ? selected : [get_tax_report_statuses().default]);
+		// Let the change event pass while refreshing is still off, or the report would load twice
+		await frappe.timeout(0);
+	},
 
 	formatter(value, row, column, data, default_formatter) {
 		if (data && data.is_total_row) {
