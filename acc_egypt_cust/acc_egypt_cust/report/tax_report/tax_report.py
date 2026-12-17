@@ -3,10 +3,11 @@
 
 """Tax paid on purchase invoices, one row per invoice, tax account and tax rate.
 
-Only submitted invoices are listed unless the Status filter says otherwise. Status is a state of
-the active Purchase Invoice workflow, or a document status (Draft, Submitted, Cancelled).
-A Status column is shown for anything other than submitted invoices. "All" includes drafts and
-cancelled invoices, in the totals too.
+Only submitted invoices are listed unless the Status filter says otherwise. Each selected status is
+a state of the active Purchase Invoice workflow, or a document status (Draft, Submitted, Cancelled);
+invoices matching any of them are listed. A Status column is shown for several statuses, or for
+anything other than submitted invoices. "All" includes drafts and cancelled invoices, in the
+totals too.
 
 Amounts are in company currency and come from the invoice's Item Wise Tax Details, so an
 invoice mixing rates is split correctly. Returns are negative.
@@ -33,13 +34,14 @@ def execute(filters=None):
 	validate_filters(filters)
 
 	workflow = get_workflow()
-	docstatuses = get_docstatuses(filters, workflow)
+	statuses = get_statuses(filters)
+	docstatuses = get_docstatuses(statuses, workflow)
 
-	data = get_data(filters, workflow, docstatuses)
+	data = get_data(filters, workflow, statuses)
 	if data:
 		data.append(get_total_row(data, filters))
 
-	return get_columns(show_status=docstatuses != {1}), data
+	return get_columns(show_status=len(statuses) > 1 or docstatuses != {1}), data
 
 
 def validate_filters(filters):
@@ -73,16 +75,42 @@ def get_workflow():
 	return workflow
 
 
-def get_docstatuses(filters, workflow):
-	"""Document statuses covered by the Status filter. Workflow states win over document statuses."""
-	status = filters.status or DEFAULT_STATUS
-	if status == ALL_STATUSES:
-		return set(DOCSTATUS.values())
-	if status in workflow.states:
-		return workflow.states[status]
-	if status in DOCSTATUS:
-		return {DOCSTATUS[status]}
-	frappe.throw(_("Invalid Status: {0}").format(status))
+def get_statuses(filters):
+	"""Selected statuses. A single status is accepted too, as saved by the former Select filter."""
+	statuses = filters.status or [DEFAULT_STATUS]
+	if isinstance(statuses, str):
+		statuses = [statuses]
+	if ALL_STATUSES in statuses:
+		return [ALL_STATUSES]
+	return list(dict.fromkeys(statuses))
+
+
+def get_docstatuses(statuses, workflow):
+	"""Document statuses covered by the given statuses. Workflow states win over document statuses."""
+	docstatuses = set()
+	for status in statuses:
+		if status == ALL_STATUSES:
+			docstatuses.update(DOCSTATUS.values())
+		elif status in workflow.states:
+			docstatuses.update(workflow.states[status])
+		elif status in DOCSTATUS:
+			docstatuses.add(DOCSTATUS[status])
+		else:
+			frappe.throw(_("Invalid Status: {0}").format(status))
+	return docstatuses
+
+
+def get_status_condition(filters, workflow, statuses, state_column):
+	"""SQL condition matching invoices in any of the statuses. Its values are added to filters."""
+	conditions = []
+	for i, status in enumerate(statuses):
+		filters[f"docstatuses_{i}"] = tuple(get_docstatuses([status], workflow))
+		condition = f"pi.docstatus IN %(docstatuses_{i})s"
+		if status in workflow.states:
+			filters[f"state_{i}"] = status
+			condition = f"({condition} AND {state_column} = %(state_{i})s)"
+		conditions.append(condition)
+	return f"({' OR '.join(conditions)})"
 
 
 def get_columns(show_status=False):
@@ -115,18 +143,14 @@ def get_columns(show_status=False):
 	return columns
 
 
-def get_data(filters, workflow, docstatuses):
+def get_data(filters, workflow, statuses):
+	state_column = f"pi.`{workflow.state_field}`" if workflow.state_field else "NULL"
+
 	conditions = [
-		"pi.docstatus IN %(docstatuses)s",
+		get_status_condition(filters, workflow, statuses, state_column),
 		"pi.company = %(company)s",
 		"pi.posting_date BETWEEN %(from_date)s AND %(to_date)s",
 	]
-
-	filters.docstatuses = tuple(docstatuses)
-
-	state_column = f"pi.`{workflow.state_field}`" if workflow.state_field else "NULL"
-	if filters.status in workflow.states:
-		conditions.append(f"{state_column} = %(status)s")
 
 	if filters.tax_account:
 		conditions.append("tax.account_head = %(tax_account)s")
