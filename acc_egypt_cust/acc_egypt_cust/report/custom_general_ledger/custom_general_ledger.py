@@ -462,6 +462,34 @@ def get_workflow_state_fields():
 	return state_fields
 
 
+@frappe.whitelist()
+def get_gl_workflow_states(txt=None):
+	"""Options for the Status filter: states of the workflows on doctypes that post to the GL.
+
+	A workflow counts when its doctype has a state column (see get_workflow_state_fields) and
+	at least one GL Entry uses that doctype as voucher type.
+	"""
+	doctypes = [
+		doctype
+		for doctype in get_workflow_state_fields()
+		if frappe.db.exists("GL Entry", {"voucher_type": doctype})
+	]
+	if not doctypes:
+		return []
+
+	workflows = frappe.get_all("Workflow", filters={"document_type": ("in", doctypes)}, pluck="name")
+	states = frappe.get_all(
+		"Workflow Document State",
+		filters={"parenttype": "Workflow", "parent": ("in", workflows)},
+		pluck="state",
+		distinct=True,
+		order_by="state asc",
+	)
+
+	txt = (txt or "").lower()
+	return [{"value": state, "description": ""} for state in states if txt in state.lower()]
+
+
 def get_workflow_state_condition():
 	"""SQL condition keeping GL entries whose voucher is in one of the selected workflow states.
 

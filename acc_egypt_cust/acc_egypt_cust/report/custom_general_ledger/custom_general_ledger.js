@@ -94,7 +94,10 @@ frappe.query_reports["Custom General Ledger"] = {
 			fieldtype: "MultiSelectList",
 			options: "Workflow State",
 			get_data: function (txt) {
-				return frappe.db.get_link_options("Workflow State", txt);
+				return frappe.xcall(
+					"acc_egypt_cust.acc_egypt_cust.report.custom_general_ledger.custom_general_ledger.get_gl_workflow_states",
+					{ txt: txt }
+				);
 			},
 		},
 		{
