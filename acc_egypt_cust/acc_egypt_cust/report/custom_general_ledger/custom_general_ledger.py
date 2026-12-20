@@ -295,6 +295,8 @@ def get_gl_entries(filters, accounting_dimensions):
 		if gl_entry.party_type and gl_entry.party:
 			gl_entry.party_name = party_name_map.get(gl_entry.party_type, {}).get(gl_entry.party)
 
+	set_workflow_state(gl_entries)
+
 	if filters.get("presentation_currency"):
 		return convert_to_presentation_currency(gl_entries, currency_map, filters)
 	else:
@@ -353,6 +355,9 @@ def get_conditions(filters):
 
 	if filters.get("voucher_no_not_in"):
 		conditions.append("gle.voucher_no not in %(voucher_no_not_in)s")
+
+	if filters.get("workflow_state"):
+		conditions.append(get_workflow_state_condition())
 
 	if filters.get("categorize_by") == "Categorize by Party" and not filters.get("party_type"):
 		conditions.append(
@@ -436,6 +441,63 @@ def get_conditions(filters):
 						conditions.append(f"gle.{dimension.fieldname} in %({dimension.fieldname})s")
 
 	return "and {}".format(" and ".join(conditions)) if conditions else ""
+
+
+def get_workflow_state_fields():
+	"""Map each doctype that has a workflow to the field holding its workflow state.
+
+	The active workflow wins when a doctype has several. Doctypes whose table lacks the
+	state column (workflow set up but field never created) are left out.
+	"""
+	workflows = frappe.get_all(
+		"Workflow",
+		fields=["document_type", "workflow_state_field"],
+		order_by="is_active asc",
+	)
+	state_fields = {}
+	for wf in workflows:
+		field = wf.workflow_state_field or "workflow_state"
+		if frappe.db.has_column(wf.document_type, field):
+			state_fields[wf.document_type] = field
+	return state_fields
+
+
+def get_workflow_state_condition():
+	"""SQL condition keeping GL entries whose voucher is in one of the selected workflow states.
+
+	Vouchers of a doctype without a workflow have no state, so they never match.
+	"""
+	parts = []
+	for doctype, field in get_workflow_state_fields().items():
+		parts.append(
+			f"(gle.voucher_type = {frappe.db.escape(doctype)} and gle.voucher_no in "
+			f"(select wf.name from `tab{doctype}` wf where wf.`{field}` in %(workflow_state)s))"
+		)
+	return "({})".format(" or ".join(parts)) if parts else "1=0"
+
+
+def set_workflow_state(gl_entries):
+	"""Set workflow_state on each GL entry from its voucher, for voucher types with a workflow."""
+	state_fields = get_workflow_state_fields()
+	vouchers = {}
+	for gle in gl_entries:
+		if gle.voucher_type in state_fields:
+			vouchers.setdefault(gle.voucher_type, set()).add(gle.voucher_no)
+
+	states = {}
+	for doctype, names in vouchers.items():
+		names = list(names)
+		for i in range(0, len(names), 1000):
+			for name, state in frappe.get_all(
+				doctype,
+				filters={"name": ("in", names[i : i + 1000])},
+				fields=["name", state_fields[doctype]],
+				as_list=True,
+			):
+				states[(doctype, name)] = state
+
+	for gle in gl_entries:
+		gle.workflow_state = states.get((gle.voucher_type, gle.voucher_no))
 
 
 def get_party_name_map():
@@ -867,6 +929,12 @@ def get_columns(filters):
 
 	columns += [
 		{"label": _("Voucher Type"), "fieldname": "voucher_type", "width": 120},
+		{
+			"label": _("Status"),
+			"fieldname": "workflow_state",
+			"fieldtype": "Data",
+			"width": 140,
+		},
 		{
 			"label": _("Voucher Subtype"),
 			"fieldname": "voucher_subtype",
