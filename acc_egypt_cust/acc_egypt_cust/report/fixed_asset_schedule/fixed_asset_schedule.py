@@ -99,9 +99,12 @@ def get_data(filters):
 
 		# Net book value stays net of all booked depreciation (the roll-forward above)
 		row["net_book_value"] = row["closing_cost"]
-		# Cost columns: opening shows the asset's Net Purchase Amount as-is,
+		# Cost columns: opening shows the asset's Net Purchase Amount as-is for assets
+		# bought before the period (assets bought within it show under additions),
 		# closing = opening + additions - disposals
-		row["opening_cost"] = flt(asset.net_purchase_amount)
+		row["opening_cost"] = (
+			flt(asset.net_purchase_amount) if getdate(asset.purchase_date) < filters.from_date else 0.0
+		)
 		row["closing_cost"] = row["opening_cost"] + row["additions"] - row["disposals"]
 		for field in AMOUNT_FIELDS:
 			row[field] = flt(row[field], precision)
