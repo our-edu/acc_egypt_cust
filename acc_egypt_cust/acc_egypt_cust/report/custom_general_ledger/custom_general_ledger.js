@@ -89,6 +89,15 @@ frappe.query_reports["Custom General Ledger"] = {
 			fieldtype: "Data",
 		},
 		{
+			fieldname: "workflow_state",
+			label: __("Status"),
+			fieldtype: "MultiSelectList",
+			options: "Workflow State",
+			get_data: function (txt) {
+				return frappe.db.get_link_options("Workflow State", txt);
+			},
+		},
+		{
 			fieldtype: "Break",
 		},
 		{
@@ -279,4 +288,4 @@ frappe.query_reports["Custom General Ledger"] = {
 	seperate_check_filters: true,
 };
 
-erpnext.utils.add_dimensions("Custom General Ledger", 15);
+erpnext.utils.add_dimensions("Custom General Ledger", 16);
