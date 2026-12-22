@@ -222,6 +222,12 @@ override_doctype_class = {
 # Hook on document methods and events
 
 doc_events = {
+    "Payment Entry": {
+        "before_save": "acc_egypt_cust.overrides.mid_approval.track_mid_approval",
+    },
+    "Purchase Invoice": {
+        "before_save": "acc_egypt_cust.overrides.mid_approval.track_mid_approval",
+    },
     "GL Entry": {
         "validate": "acc_egypt_cust.overrides.gl_entry.validate",
     },
@@ -231,7 +237,7 @@ doc_events = {
     },
     "Journal Entry": {
         "before_validate": "acc_egypt_cust.overrides.journal_entry.sync_custom_party_to_party",
-        "before_save": "acc_egypt_cust.overrides.journal_entry.track_mid_approval",
+        "before_save": "acc_egypt_cust.overrides.mid_approval.track_mid_approval",
         "after_insert": "acc_egypt_cust.overrides.journal_entry.set_title_to_name",
         "on_update": [
             "acc_egypt_cust.overrides.journal_entry.set_title_to_name",

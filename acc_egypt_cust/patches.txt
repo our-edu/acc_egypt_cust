@@ -7,3 +7,4 @@
 acc_egypt_cust.patches.set_cancelled_journal_entry_workflow_state
 acc_egypt_cust.patches.set_financial_kpi_default_cards
 acc_egypt_cust.patches.add_je_mid_revert_approval_transition
+acc_egypt_cust.patches.add_pe_pi_mid_revert_approval_transition
