@@ -6,8 +6,8 @@
    "label": "Asset Value Analytics"
   }
  ],
- "content": "[{\"id\":\"Q-Cl7bMXDm\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Asset Value Analytics\",\"col\":12}},{\"id\":\"gsSQjvl0Tx\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"xRYRq1sW1O\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\",\"col\":12}},{\"id\":\"Kx2j5N9BKZ\",\"type\":\"card\",\"data\":{\"card_name\":\"Assets\",\"col\":4}},{\"id\":\"jeNsxtLaH3\",\"type\":\"card\",\"data\":{\"card_name\":\"Maintenance\",\"col\":4}},{\"id\":\"EX5e3NvL51\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}}]",
- "creation": "2026-09-20 12:27:51.637180",
+ "content": "[{\"id\":\"Q-Cl7bMXDm\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Asset Value Analytics\",\"col\":12}},{\"id\":\"GX3YUMciEY\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Draft Assets\",\"col\":4}},{\"id\":\"gsSQjvl0Tx\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"xRYRq1sW1O\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\",\"col\":12}},{\"id\":\"Kx2j5N9BKZ\",\"type\":\"card\",\"data\":{\"card_name\":\"Assets\",\"col\":4}},{\"id\":\"jeNsxtLaH3\",\"type\":\"card\",\"data\":{\"card_name\":\"Maintenance\",\"col\":4}},{\"id\":\"EX5e3NvL51\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":4}}]",
+ "creation": "2026-11-25 16:38:03.463997",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
@@ -149,7 +149,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Reports",
-   "link_count": 5,
+   "link_count": 7,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -210,13 +210,39 @@
    "onboard": 0,
    "report_ref_doctype": "Asset",
    "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Net Custom Fixed Asset Register",
+   "link_count": 0,
+   "link_to": "Net Custom Fixed Asset Register",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Fixed Asset Schedule",
+   "link_count": 0,
+   "link_to": "Fixed Asset Schedule",
+   "link_type": "Report",
+   "onboard": 0,
+   "report_ref_doctype": "Asset",
+   "type": "Link"
   }
  ],
- "modified": "2026-10-11 14:00:31.739391",
+ "modified": "2026-11-26 09:21:10.193895",
  "modified_by": "Administrator",
  "module": "Acc Egypt Cust",
  "name": "Assets",
- "number_cards": [],
+ "number_cards": [
+  {
+   "label": "Draft Assets",
+   "number_card_name": "Draft Assets"
+  }
+ ],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,
