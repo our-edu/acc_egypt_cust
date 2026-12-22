@@ -231,6 +231,7 @@ doc_events = {
     },
     "Journal Entry": {
         "before_validate": "acc_egypt_cust.overrides.journal_entry.sync_custom_party_to_party",
+        "before_save": "acc_egypt_cust.overrides.journal_entry.track_mid_approval",
         "after_insert": "acc_egypt_cust.overrides.journal_entry.set_title_to_name",
         "on_update": [
             "acc_egypt_cust.overrides.journal_entry.set_title_to_name",
